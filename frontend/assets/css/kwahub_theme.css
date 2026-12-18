@@ -1,0 +1,71 @@
+/* =========================================================
+   Theme tokens อ้างอิงจาก kwahub.com/th (ดึงเมื่อ 18 ธ.ค. 2569)
+   ค่าสีวัดจากภาพหน้าจอ ความคลาดเคลื่อน ±2–4 ต่อช่องสี
+   ควรยืนยันค่าจริงด้วย DevTools ก่อนใช้งานจริง
+   ========================================================= */
+:root {
+  /* ---------- Brand / Navy (hero, ปุ่มหลัก, แบนเนอร์ CTA) ---------- */
+  --navy-950: #091D38;   /* hero ด้านบน */
+  --navy-900: #0B1E3A;   /* ปุ่มหลัก "ถาม AI" / ปุ่มเข้ม */
+  --navy-800: #0B2345;   /* hero กลาง */
+  --navy-700: #0D2B51;   /* hero ด้านล่าง / CTA ปลายไล่สี */
+  --hero-gradient: linear-gradient(180deg, #091D38 0%, #0D2B51 100%);
+  --cta-gradient: linear-gradient(90deg, #0B1F3A 0%, #0F294D 100%);
+  --highlight: #94C0FF;  /* คำเน้นใน H1 ("ยังเปิดรับ") */
+  --highlight-line: #6383B4; /* เส้นใต้คำเน้น */
+  --chip-on-dark-bg: #1A3050;    /* ชิปคำแนะนำบนพื้นเข้ม */
+  --chip-on-dark-border: #435772;
+
+  /* ---------- Neutral ---------- */
+  --bg-page: #FAFBFD;
+  --bg-footer: #F6F7FB;
+  --bg-muted: #F5F6FA;   /* แถบท้ายการ์ด "ดูทั้งหมด" */
+  --surface: #FFFFFF;
+  --pill-meta-bg: #EEF1F5; /* ป้ายข้อมูลย่อยในการ์ด (วันที่ / สถานที่) โดยประมาณ */
+  --border: #E5E7EB;       /* โดยประมาณ */
+  --text-strong: #0F172A;  /* หัวข้อ / ชื่อรายการ (โดยประมาณ) */
+  --text: #1E293B;
+  --text-muted: #4F5168;   /* ข้อความรอง */
+  --text-subtle: #64748B;
+
+  /* ---------- Category colors (หัวใจของธีม) ---------- */
+  /* ฝึกงาน = เขียว */
+  --cat-intern: #16B785;  --cat-intern-strong: #067D55;  --cat-intern-soft: #E6F5EE;  --cat-intern-poster: #12AF7A;
+  /* งานแข่ง / Hackathon = ส้ม */
+  --cat-hack: #F99630;    --cat-hack-strong: #A95300;    --cat-hack-soft: #FEF1E0;    --cat-hack-poster: #F67C22;
+  /* ทุน / เรียนต่อต่างประเทศ = น้ำเงิน */
+  --cat-schol: #3C81FA;   --cat-schol-strong: #1C59C4;   --cat-schol-soft: #E8EFFF;   --cat-schol-poster: #2563E9;
+  /* Ambassador = ม่วง */
+  --cat-amb: #7748F0;     --cat-amb-strong: #6131D2;     --cat-amb-soft: #EFEAFE;
+
+  /* ---------- Status ---------- */
+  --urgent-bg: #FFD8D1;   --urgent-text: #8E1F0C;  --urgent-dot: #E5484D;  /* เหลือ 1 ชม. */
+  --soon-bg: #FEE8C2;     --soon-text: #884801;    /* เหลือ N วัน */
+  --soon-row-bg: #FFF8E6; --soon-row-border: #FCEFD0; /* แถวใกล้ปิดรับ */
+  --verified: #0D915F;    /* "ตรวจกับเว็บผู้จัด" */
+  --badge-red: #F11D4D;   /* จุดแจ้งเตือน 99+ */
+  --countdown-badge: #FBD042; /* วงกลม "เหลือ 28 วัน" บนโปสเตอร์ */
+
+  /* ---------- Promo panels ---------- */
+  --panel-blue: #E8F1FF;  --panel-blue-label: #0D53C3;   /* สำหรับนักศึกษา */
+  --panel-cream: #FFF3D9; --panel-cream-label: #965900;  /* สำหรับผู้จัด */
+
+  /* ---------- Shape / spacing (ประมาณจากภาพ) ---------- */
+  --container: 1152px;      /* ความกว้างเนื้อหาหลัก */
+  --container-narrow: 864px;/* การ์ด "ใกล้ปิดรับ" */
+  --search-width: 680px;
+  --header-h: 64px;
+  --radius-sm: 8px;   /* ชิป / ป้าย */
+  --radius-md: 12px;  /* ช่องค้นหา / ปุ่ม */
+  --radius-lg: 16px;  /* การ์ด */
+  --radius-xl: 20px;  /* แผงโปรโมต / แบนเนอร์ CTA */
+  --radius-pill: 999px;
+  --shadow-card: 0 10px 30px rgba(15, 23, 42, .08);
+  --shadow-float: 0 20px 50px rgba(9, 29, 56, .18); /* การ์ดที่ซ้อนทับ hero */
+
+  /* ---------- Typography ---------- */
+  /* ตัวอักษรดูคล้าย Noto Sans Thai (ยังไม่ยืนยัน) */
+  --font: "Noto Sans Thai", "Inter", system-ui, sans-serif;
+  --h1: 44px/1.3 700;  --h2: 28px/1.35 700;  --h3: 18px/1.4 600;
+  --body: 15px/1.6 400; --small: 13px/1.5 400; --tiny: 12px/1.4 500;
+}

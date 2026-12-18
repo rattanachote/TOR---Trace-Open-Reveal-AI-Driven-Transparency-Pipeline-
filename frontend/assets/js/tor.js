@@ -25,13 +25,13 @@ function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = fal
 
 /* ───────────── vocabulary ───────────── */
 const TYPES = {
- Project:            {label: 'โครงการ',              hex: '#2f6bff', r: 9,  band: 1},
- Agency:             {label: 'หน่วยงาน',              hex: '#0d9474', r: 11, band: 0},
- Organization:       {label: 'นิติบุคคล',             hex: '#6d4fd6', r: 11, band: 2},
- UnresolvedBidder:   {label: 'ผู้เสนอราคา (ยังไม่ยืนยัน)', hex: '#b0475a', r: 8, band: 2},
- PersonMention:      {label: 'บุคคลในทะเบียน',        hex: '#e46a1b', r: 8,  band: 3},
- OrganizationMention:{label: 'นิติบุคคลในทะเบียน',     hex: '#c0418c', r: 8,  band: 3},
- TenderItem:         {label: 'รายการพิจารณา',         hex: '#8a96a8', r: 5,  band: 1},
+ Project:            {label: 'โครงการ',              hex: '#3C81FA', r: 9,  band: 1},
+ Agency:             {label: 'หน่วยงาน',              hex: '#16B785', r: 11, band: 0},
+ Organization:       {label: 'นิติบุคคล',             hex: '#7748F0', r: 11, band: 2},
+ UnresolvedBidder:   {label: 'ผู้เสนอราคา (ยังไม่ยืนยัน)', hex: '#A95300', r: 8, band: 2},
+ PersonMention:      {label: 'บุคคลในทะเบียน',        hex: '#F99630', r: 8,  band: 3},
+ OrganizationMention:{label: 'นิติบุคคลในทะเบียน',     hex: '#F11D4D', r: 8,  band: 3},
+ TenderItem:         {label: 'รายการพิจารณา',         hex: '#64748B', r: 5,  band: 1},
 };
 const T = t => TYPES[t] || {label: t, hex: '#8a96a8', r: 7, band: 2};
 const BAND_LABEL = ['หน่วยงาน', 'โครงการ', 'ผู้รับจ้าง / ผู้เสนอราคา', 'ผู้เกี่ยวข้องตามทะเบียน'];
