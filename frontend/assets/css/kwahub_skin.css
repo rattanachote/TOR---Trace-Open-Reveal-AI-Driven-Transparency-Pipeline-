@@ -5,6 +5,15 @@
    radii, where no confirmed token exists.
    ========================================================= */
 :root{
+  /* Enlarged type scale (overrides theme sizes; theme file untouched) */
+  --type-caption:.8125rem;  /* 13px */
+  --type-label:  .875rem;   /* 14px */
+  --type-copy:   .9375rem;  /* 15px */
+  --type-control:1rem;      /* 16px */
+  --type-body:   1.0625rem; /* 17px */
+  --type-title:  1.25rem;   /* 20px */
+  --type-dialog: 1.75rem;   /* 28px */
+  --type-display:2.75rem;   /* 44px */
   /* TOR variable names -> KwaHub tokens */
   --bg:var(--surface-muted); --surface-2:var(--surface-muted); --tint:var(--accent-soft);
   --line:var(--border); --line-2:var(--border-strong);

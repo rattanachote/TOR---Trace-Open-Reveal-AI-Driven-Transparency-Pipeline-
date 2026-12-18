@@ -7,7 +7,7 @@
    Layout rule: content max-width 1280px, gutter 96px (48px < 900px)
    — values live on .kwahub-landing in the theme.
    ========================================================= */
-:root{ --nav-h:64px; }
+:root{ --nav-h:76px; }
 body.kwahub-landing{
   --content-w:min(var(--landing-content-width),calc(100% - var(--landing-content-gutter)));
   --pad-x:max(calc(var(--landing-content-gutter) / 2),calc((100% - var(--landing-content-width)) / 2));
@@ -16,7 +16,7 @@ body{display:flex;flex-direction:column;overflow:hidden}
 
 /* ---------- header (.rail is reused as the bar) ---------- */
 .rail{
-  display:flex;flex-direction:row;align-items:center;gap:14px;flex:none;
+  display:flex;flex-direction:row;align-items:center;gap:28px;flex:none;
   width:100%;height:var(--nav-h);padding:0 var(--pad-x);overflow:visible;
   color:var(--nav-ink)}
 body[data-mode="home"] .rail{display:flex}
@@ -26,6 +26,9 @@ body[data-mode="auth"] .rail,body[data-mode="public"] .rail{display:none}
 .brand-mark circle{fill:var(--trust-sky);stroke:none}
 [data-scrolled] .brand-mark circle{fill:var(--trust-blue)}
 .brand-text{font-size:var(--type-dialog);font-weight:var(--weight-bold);color:var(--nav-ink);letter-spacing:.02em}
+body[data-mode="home"] .brand{gap:14px}
+body[data-mode="home"] .brand-mark svg{width:40px;height:40px}
+body[data-mode="home"] .brand-text{font-size:calc(var(--type-dialog) * 1.25)}
 
 .nav-search{display:flex;align-items:center;gap:8px;flex:0 1 420px;min-width:160px;height:40px;padding:0 14px;
   background:var(--surface-muted);border:1px solid var(--border-strong);border-radius:var(--radius);color:var(--text-muted)}
@@ -34,8 +37,8 @@ body[data-mode="auth"] .rail,body[data-mode="public"] .rail{display:none}
 .nav-search input{flex:1;min-width:0;border:0;outline:0;background:none;color:var(--text);font-size:var(--type-control)}
 .nav-search input::placeholder{color:var(--text-faint)}
 
-.rail-nav{display:flex;flex-direction:row;align-items:center;gap:2px;margin-left:auto}
-.rail .nav-item,.rail summary.nav-item{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 12px;border:0;border-radius:var(--radius);
+.rail-nav{display:flex;flex-direction:row;align-items:center;gap:12px;margin-left:auto}
+.rail .nav-item,.rail summary.nav-item{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 18px;border:0;border-radius:var(--radius);
   background:none;color:var(--nav-ink);font-size:var(--type-control);font-weight:var(--weight-medium);white-space:nowrap;cursor:pointer;list-style:none;
   transition:background-color var(--motion-base) var(--motion-ease)}
 .rail summary.nav-item::-webkit-details-marker{display:none}
@@ -51,7 +54,7 @@ body[data-mode="auth"] .rail,body[data-mode="public"] .rail{display:none}
 .rail .nav-menu .nav-item.active{background:var(--accent-soft);color:var(--accent);box-shadow:none}
 .rail .badge{background:var(--danger);color:var(--background);margin-left:4px}
 
-.me{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;margin:0;padding:0 0 0 8px;border:0;background:none;border-left:1px solid var(--nav-line);border-radius:0}
+.me{display:flex;flex-wrap:nowrap;align-items:center;gap:12px;margin:0 0 0 12px;padding:0 0 0 20px;border:0;background:none;border-left:1px solid var(--nav-line);border-radius:0}
 .me-avatar{background:var(--trust-navy);color:var(--background);width:32px;height:32px}
 .me-text{flex:none;max-width:140px;color:var(--nav-ink)}
 .me-text b{font-size:var(--type-copy)}
