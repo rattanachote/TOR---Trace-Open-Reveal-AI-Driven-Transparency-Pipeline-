@@ -25,15 +25,15 @@ function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = fal
 
 /* ───────────── vocabulary ───────────── */
 const TYPES = {
- Project:            {label: 'โครงการ',              hex: '#3C81FA', r: 9,  band: 1},
- Agency:             {label: 'หน่วยงาน',              hex: '#16B785', r: 11, band: 0},
- Organization:       {label: 'นิติบุคคล',             hex: '#7748F0', r: 11, band: 2},
- UnresolvedBidder:   {label: 'ผู้เสนอราคา (ยังไม่ยืนยัน)', hex: '#A95300', r: 8, band: 2},
- PersonMention:      {label: 'บุคคลในทะเบียน',        hex: '#F99630', r: 8,  band: 3},
- OrganizationMention:{label: 'นิติบุคคลในทะเบียน',     hex: '#F11D4D', r: 8,  band: 3},
- TenderItem:         {label: 'รายการพิจารณา',         hex: '#64748B', r: 5,  band: 1},
+ Project:            {label: 'โครงการ',              hex: '#1b60d7', r: 9,  band: 1},
+ Agency:             {label: 'หน่วยงาน',              hex: '#246846', r: 11, band: 0},
+ Organization:       {label: 'นิติบุคคล',             hex: '#6d4be8', r: 11, band: 2},
+ UnresolvedBidder:   {label: 'ผู้เสนอราคา (ยังไม่ยืนยัน)', hex: '#b42318', r: 8, band: 2},
+ PersonMention:      {label: 'บุคคลในทะเบียน',        hex: '#9b5600', r: 8,  band: 3},
+ OrganizationMention:{label: 'นิติบุคคลในทะเบียน',     hex: '#b43a78', r: 8,  band: 3},
+ TenderItem:         {label: 'รายการพิจารณา',         hex: '#626a78', r: 5,  band: 1},
 };
-const T = t => TYPES[t] || {label: t, hex: '#8a96a8', r: 7, band: 2};
+const T = t => TYPES[t] || {label: t, hex: '#626a78', r: 7, band: 2};
 const BAND_LABEL = ['หน่วยงาน', 'โครงการ', 'ผู้รับจ้าง / ผู้เสนอราคา', 'ผู้เกี่ยวข้องตามทะเบียน'];
 const IDS = {
  registry_id_match: ['ตรงเลขทะเบียน DBD', 'good'],
@@ -669,6 +669,7 @@ function showWorkspace() {
 }
 function showHome() {
  S.publicMode = false; only('home'); document.body.dataset.mode = 'home'; document.body.dataset.panel = '';
+ $('#home-login').textContent = S.user ? 'ออกจากระบบ' : 'เข้าสู่ระบบ';
  S.panel = 'home'; setNav(); history.replaceState(null, '', location.pathname); drawHomeBg();
 }
 function setNav() {
@@ -1185,12 +1186,12 @@ const STARTERS = [
 ];
 function renderHome() {
  const list = S.api ? STARTERS : SAMPLES.map(p => ({kind: 'project', key: p.id, label: p.contract?.['ชื่อโครงการจัดซื้อจัดจ้าง'] || p.short, note: baht(p.amount) + ' · ' + (p.companyName || '')}));
- $('#starters').innerHTML = list.map(s => `<button type="button" class="starter" data-open="${esc(s.kind + '|' + s.key)}" data-label="${esc(s.label)}" style="--tc:${T(KIND_TYPE[s.kind]).hex}">
-  <span class="type"><i></i>${KIND_LABEL[s.kind]}</span><strong>${esc(cut(s.label, 80))}</strong><small>${esc(s.note)}</small></button>`).join('');
+ $('#starters').innerHTML = `<table class="utable"><thead><tr><th>ประเภท</th><th>โครงการ / หน่วยงาน</th><th>รายละเอียด</th><th>หลักฐาน</th></tr></thead><tbody>` + list.map(s => `<tr data-open="${esc(s.kind + '|' + s.key)}" data-label="${esc(s.label)}" style="--tc:${T(KIND_TYPE[s.kind]).hex}">
+  <td><span class="tag"><i></i>${KIND_LABEL[s.kind]}</span></td><td><strong>${esc(cut(s.label, 90))}</strong></td><td class="muted">${esc(s.note)}</td><td><span class="linkish">ดูความสัมพันธ์</span></td></tr>`).join('') + `</tbody></table>`;
  const st = S.stats;
  const stats = st ? [[st.contracts, 'ระเบียนสัญญา e-GP'], [st.bids, 'ระเบียนผู้เสนอราคา'], [st.companies, 'นิติบุคคลในทะเบียน DBD'], [st.registry_roles, 'ผู้เกี่ยวข้องตามทะเบียน'], [st.companies_with_contracts, 'นิติบุคคลที่จับคู่กับสัญญา']]
   : [[SAMPLES.length, 'โครงการตัวอย่าง (โหมดออฟไลน์)']];
- $('#stats').innerHTML = stats.map(([v, l]) => `<div><b>${fmt(v)}</b><span>${l}</span></div>`).join('') + (S.asOf ? `<p class="stats-asof">${esc(asOfText())}</p>` : '');
+ $('#stats').innerHTML = stats.map(([v, l]) => `<div class="kpi"><span>${l}</span><b>${fmt(v)}</b></div>`).join('') + (S.asOf ? `<p class="stats-asof">${esc(asOfText())}</p>` : '');
  if (st) $('#rail-data').textContent = `สัญญา ${fmt(st.contracts)} ระเบียน · ทะเบียน DBD ก.ย. 2569`;
 }
 $('#starters').addEventListener('click', ev => { const b = ev.target.closest('[data-open]'); if (!b) return; const [k, ...r] = b.dataset.open.split('|'); openGraph(k, r.join('|'), {label: b.dataset.label}); });
@@ -1216,7 +1217,7 @@ function drawHomeBg() {
 // The rail folds to icons (remembered per browser); on the home page it is hidden and opens as a drawer.
 const RAIL_KEY = 'tor.rail';
 function setRail(mini) {
- document.body.dataset.rail = mini ? 'mini' : '';
+ document.body.dataset.rail = '';
  try { localStorage.setItem(RAIL_KEY, mini ? 'mini' : ''); } catch {}
  $('#rail-toggle').title = mini ? 'ขยายแถบเมนู' : 'ย่อแถบเมนู';
  $('#rail-toggle').setAttribute('aria-expanded', String(!mini));
@@ -1232,7 +1233,18 @@ $('#rail-toggle').onclick = () => document.body.dataset.mode === 'home' ? setDra
 $('#rail-open').onclick = () => setDrawer(true);
 $('#rail-scrim').onclick = () => setDrawer(false);
 $('.me-actions').addEventListener('click', () => setDrawer(false), true);
-$('.rail').addEventListener('click', ev => {
+// Header: transparent over the hero on the home page, frosted white once scrolled and on every other page.
+function syncHeader() {
+ const on = document.body.dataset.mode !== 'home' || scrollY > 8;
+ for (const h of [$('#rail'), $('#pub-bar')]) h.toggleAttribute('data-scrolled', on);
+}
+addEventListener('scroll', syncHeader, {passive: true});
+new MutationObserver(syncHeader).observe(document.body, {attributes: true, attributeFilter: ['data-mode']});
+syncHeader();
+$('#home-login').onclick = () => S.user ? $('#me-logout').click() : showAuth('login');
+$('#nav-form').onsubmit = ev => { ev.preventDefault(); const q = $('#nav-q').value; if (tidy(q)) routeQuery(q); };
+addEventListener('click', ev => { $$('.nav-dd[open]').forEach(d => { if (!d.contains(ev.target) || ev.target.closest('.nav-menu .nav-item')) d.open = false; }); });
+for (const root of [$('.rail'), $('#home')]) root.addEventListener('click', ev => {
  const b = ev.target.closest('[data-go],[data-browse]'); if (!b) return; ev.preventDefault();
  setDrawer(false);
  if (b.dataset.browse) return goBrowse(b.dataset.browse);
@@ -1248,7 +1260,7 @@ $('.rail').addEventListener('click', ev => {
 });
 addEventListener('keydown', ev => {
  const typing = /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName);
- if (ev.key === '/' && !typing) { ev.preventDefault(); if (document.body.dataset.mode === 'home') $('#hero-q').focus(); else goSearch(S.search?.q || ''); }
+ if (ev.key === '/' && !typing) { ev.preventDefault(); if (document.body.dataset.mode === 'home') $('#hero-q').focus(); else $('#nav-q').focus(); }
  if (ev.key === 'Escape') {
   if (document.body.dataset.drawer) { setDrawer(false); $('#rail-open').focus(); return; }
   if (!$('#export-modal').hidden) { $('#export-modal').hidden = true; return; }

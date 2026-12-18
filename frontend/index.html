@@ -3,16 +3,17 @@
 <head>
  <meta charset="utf-8">
  <meta name="viewport" content="width=device-width,initial-scale=1">
- <meta name="theme-color" content="#091D38">
+ <meta name="theme-color" content="#0b1f3a">
  <title>TOR — Trace · Open · Reveal</title>
  <link rel="preconnect" href="https://fonts.googleapis.com">
  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+ <link rel="stylesheet" href="assets/css/tor.css?v=12">
+ <link rel="stylesheet" href="assets/css/kwahub_theme.css?v=2">
  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
- <link rel="stylesheet" href="assets/css/tor.css?v=10">
- <link rel="stylesheet" href="assets/css/kwahub_theme.css?v=1">
- <link rel="stylesheet" href="assets/css/kwahub_skin.css?v=1">
+ <link rel="stylesheet" href="assets/css/kwahub_skin.css?v=4">
+ <link rel="stylesheet" href="assets/css/kwahub_layout.css?v=6">
 </head>
-<body data-mode="home">
+<body class="kwahub-landing" data-mode="home">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
  <symbol id="i-graph" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="17" cy="17" r="2"/><path d="M8 16.5 16 7.5M8.5 18h6.5"/></symbol>
@@ -53,84 +54,87 @@
 </svg>
 
 <div class="rail-scrim" id="rail-scrim" hidden></div>
-<aside class="rail" id="rail" aria-label="เมนูหลัก">
- <div class="rail-head">
-  <a class="brand" href="#" data-go="home" aria-label="หน้าแรก TOR">
-   <span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 24 16 9l8 15" /><circle cx="8" cy="24" r="3.4"/><circle cx="16" cy="9" r="3.4"/><circle cx="24" cy="24" r="3.4"/></svg></span>
-   <span class="brand-text">TOR<small>Trace · Open · Reveal</small></span>
-  </a>
-  <button type="button" class="rail-toggle" id="rail-toggle" aria-controls="rail" aria-expanded="true" title="ย่อแถบเมนู"><svg><use href="#i-sidebar"/></svg></button>
- </div>
- <button class="rail-search" type="button" data-go="search"><svg><use href="#i-search"/></svg><span>ค้นหา…</span><kbd>/</kbd></button>
+<button type="button" id="rail-open" hidden></button>
+<aside class="rail kwahub-landing-header is-site-header" id="rail" aria-label="เมนูหลัก">
+ <a class="brand" href="#" data-go="home" aria-label="หน้าแรก TOR">
+  <span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 24 16 9l8 15" /><circle cx="8" cy="24" r="3.4"/><circle cx="16" cy="9" r="3.4"/><circle cx="24" cy="24" r="3.4"/></svg></span>
+  <span class="brand-text">TOR</span>
+ </a>
+ <form class="nav-search" id="nav-form" role="search"><svg><use href="#i-search"/></svg><input id="nav-q" autocomplete="off" placeholder="ค้นหาชื่อ เลข 13 หลัก หรือเลขโครงการ" aria-label="ค้นหา"></form>
  <nav class="rail-nav">
-  <button type="button" data-go="graph" class="nav-item"><svg><use href="#i-graph"/></svg>แผนผังความสัมพันธ์</button>
-  <button type="button" data-go="dashboard" class="nav-item"><svg><use href="#i-chart"/></svg>ภาพรวมและตัวชี้วัด</button>
-  <button type="button" data-go="cases" class="nav-item"><svg><use href="#i-folder"/></svg>เรื่องที่บันทึก<b id="cases-badge" class="badge" hidden></b></button>
-  <span class="rail-label">เรียกดูข้อมูล</span>
-  <button type="button" data-browse="projects" class="nav-item"><svg><use href="#i-project"/></svg>โครงการ</button>
-  <button type="button" data-browse="companies" class="nav-item"><svg><use href="#i-company"/></svg>นิติบุคคล</button>
-  <button type="button" data-browse="people" class="nav-item"><svg><use href="#i-person"/></svg>ผู้เกี่ยวข้อง</button>
-  <button type="button" data-browse="agencies" class="nav-item"><svg><use href="#i-agency"/></svg>หน่วยงาน</button>
-  <span class="rail-label">ตรวจทาน</span>
-  <button type="button" data-go="review" class="nav-item"><svg><use href="#i-review"/></svg>คิวตรวจทาน<b id="review-badge" class="badge" hidden></b></button>
-  <button type="button" data-browse="quality" class="nav-item"><svg><use href="#i-warn"/></svg>แถวข้อมูลที่ถูกกักไว้</button>
-  <button type="button" data-go="public" class="nav-item"><svg><use href="#i-globe"/></svg>หน้าสาธารณะ</button>
-  <span class="rail-label" id="admin-label" hidden>ผู้ดูแลระบบ</span>
-  <button type="button" data-go="admin" class="nav-item" id="nav-admin" hidden><svg><use href="#i-users"/></svg>ผู้ใช้และบทบาท</button>
+  <button type="button" data-go="home" class="nav-item">หน้าแรก</button>
+  <button type="button" data-go="graph" class="nav-item">แผนผังความสัมพันธ์</button>
+  <button type="button" data-go="dashboard" class="nav-item">ภาพรวมและตัวชี้วัด</button>
+  <button type="button" data-go="cases" class="nav-item">เรื่องที่บันทึก<b id="cases-badge" class="badge" hidden></b></button>
+  <details class="nav-dd"><summary class="nav-item">เรียกดูข้อมูล</summary>
+   <div class="nav-menu">
+    <button type="button" data-browse="projects" class="nav-item"><svg><use href="#i-project"/></svg>โครงการ</button>
+    <button type="button" data-browse="companies" class="nav-item"><svg><use href="#i-company"/></svg>นิติบุคคล</button>
+    <button type="button" data-browse="people" class="nav-item"><svg><use href="#i-person"/></svg>ผู้เกี่ยวข้อง</button>
+    <button type="button" data-browse="agencies" class="nav-item"><svg><use href="#i-agency"/></svg>หน่วยงาน</button>
+   </div></details>
+  <details class="nav-dd"><summary class="nav-item">ตรวจทาน<b id="review-badge" class="badge" hidden></b></summary>
+   <div class="nav-menu">
+    <button type="button" data-go="review" class="nav-item"><svg><use href="#i-review"/></svg>คิวตรวจทาน</button>
+    <button type="button" data-browse="quality" class="nav-item"><svg><use href="#i-warn"/></svg>แถวข้อมูลที่ถูกกักไว้</button>
+    <button type="button" data-go="public" class="nav-item"><svg><use href="#i-globe"/></svg>หน้าสาธารณะ</button>
+    <button type="button" data-go="admin" class="nav-item" id="nav-admin" hidden><svg><use href="#i-users"/></svg>ผู้ใช้และบทบาท</button>
+   </div></details>
+  <span id="admin-label" hidden></span>
  </nav>
- <div class="rail-foot">
-  <div class="rail-card">
-   <svg class="rail-card-art" viewBox="0 0 160 60" aria-hidden="true"><path d="M0 50 C40 10, 90 0, 160 30"/><circle cx="30" cy="30" r="3"/><circle cx="96" cy="14" r="3"/><circle cx="140" cy="24" r="3"/></svg>
-   <strong>ข้อมูลในเครื่อง</strong>
-   <p id="rail-data">e-GP 2565–2569 · ทะเบียน DBD ก.ย. 2569</p>
-   <span id="api-state" class="api-state">กำลังเชื่อมต่อ…</span>
-  </div>
-  <div class="me" id="me" hidden>
-   <span class="me-avatar" id="me-avatar">?</span>
-   <span class="me-text"><b id="me-name">—</b><small id="me-role">—</small></span>
-   <span class="me-actions"><button type="button" id="me-password"><svg><use href="#i-key"/></svg>รหัสผ่าน</button><button type="button" id="me-logout"><svg><use href="#i-logout"/></svg>ออกจากระบบ</button></span>
-  </div>
+ <a class="home-guide" href="#about"><svg><use href="#i-doc"/></svg>คู่มือ</a>
+ <button type="button" class="home-login" id="home-login">เข้าสู่ระบบ</button>
+ <div class="me" id="me" hidden>
+  <span class="me-avatar" id="me-avatar">?</span>
+  <span class="me-text"><b id="me-name">—</b><small id="me-role">—</small></span>
+  <span class="me-actions"><button type="button" id="me-password" title="เปลี่ยนรหัสผ่าน" aria-label="เปลี่ยนรหัสผ่าน"><svg><use href="#i-key"/></svg></button><button type="button" id="me-logout" title="ออกจากระบบ" aria-label="ออกจากระบบ"><svg><use href="#i-logout"/></svg></button></span>
  </div>
+ <button type="button" class="rail-toggle" id="rail-toggle" hidden></button>
 </aside>
 
 <div class="frame">
- <header class="pub-bar" id="pub-bar" hidden>
+ <header class="pub-bar kwahub-landing-header is-site-header" id="pub-bar" hidden>
   <a class="brand" href="#public" aria-label="TOR หน้าสาธารณะ">
    <span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 24 16 9l8 15" /><circle cx="8" cy="24" r="3.4"/><circle cx="16" cy="9" r="3.4"/><circle cx="24" cy="24" r="3.4"/></svg></span>
-   <span class="brand-text">TOR<small>เรื่องที่ผ่านการตรวจทานแล้ว</small></span>
+   <span class="brand-text">TOR</span>
   </a>
   <nav><a href="#public" class="pub-link">เรื่องที่เผยแพร่</a><a href="#about" class="pub-link">วิธีการและข้อจำกัด</a></nav>
-  <button type="button" class="btn primary" id="pub-signin">เข้าสู่ระบบ</button>
+  <button type="button" class="btn primary" id="pub-signin">เข้าสู่ระบบผู้ตรวจสอบ</button>
  </header>
  <div class="notice" role="note"><svg><use href="#i-warn"/></svg><span>ความเชื่อมโยงในแผนผังเป็น<b>จุดเริ่มต้นของการตรวจสอบหลักฐาน</b> ไม่ใช่ข้อสรุปว่าบุคคลหรือบริษัทใดกระทำผิด — ตรวจแหล่งที่มาก่อนนำไปใช้ทุกครั้ง</span></div>
 
  <!-- HOME -->
  <section class="home" id="home" aria-labelledby="home-title">
-  <div class="home-top"><button type="button" class="home-menu" id="rail-open" aria-controls="rail" aria-expanded="false"><svg><use href="#i-menu"/></svg>เมนู</button></div>
-  <canvas id="home-bg" aria-hidden="true"></canvas>
-  <div class="home-inner">
-   <p class="eyebrow">ระบบตรวจสอบความโปร่งใสการจัดซื้อจัดจ้างภาครัฐ</p>
-   <h1 id="home-title">ตามรอยเงินแผ่นดิน<br>เห็นความสัมพันธ์ที่ตรวจสอบได้</h1>
+  <div class="home-hero">
+   <h1 id="home-title">ติดตาม เปิดดู และเห็นความเชื่อมโยง<br>ของการจัดซื้อจัดจ้างภาครัฐ</h1>
+   <p class="hero-sub">รวมข้อมูล e-GP กับทะเบียนนิติบุคคล DBD เป็นที่เดียว ทุกความสัมพันธ์เปิดดูเอกสารต้นทางได้</p>
    <form class="hero-search" id="hero-form" role="search">
     <div class="hero-field">
      <svg><use href="#i-search"/></svg>
-     <input id="hero-q" name="q" autocomplete="off" placeholder="ค้นหาชื่อโครงการ บริษัท บุคคล หน่วยงาน หรือรหัสโครงการ 11 หลัก" aria-label="ค้นหา">
-     <button class="btn primary" type="submit">ค้นหา</button>
+     <input id="hero-q" name="q" autocomplete="off" placeholder="ค้นหาชื่อโครงการ บริษัท เลขทะเบียน 13 หลัก หน่วยงาน หรือบุคคล…" aria-label="ค้นหา">
     </div>
+    <button class="btn primary" type="submit">ค้นหา</button>
    </form>
    <div class="hero-hint">ลองค้น: <button type="button" data-try="68099218030">68099218030</button><button type="button" data-try="0102504000650">0102504000650</button><button type="button" data-try="รถโดยสาร">รถโดยสาร</button><button type="button" data-try="ปวิตรปก">ปวิตรปก</button></div>
   </div>
-  <div class="home-lower">
-   <h2 class="section-kicker">เริ่มสำรวจจากเรื่องตัวอย่าง</h2>
-   <div class="starters" id="starters"></div>
-   <div class="stats" id="stats" aria-label="ขนาดข้อมูล"></div>
-   <div class="pillars">
-    <div><span class="pill-ic"><svg><use href="#i-search"/></svg></span><h3>Trace</h3><p>ค้นจากโครงการ บริษัท บุคคล หรือหน่วยงาน แล้วตามเส้นทางเงินข้ามชุดข้อมูล e-GP และ DBD</p></div>
-    <div><span class="pill-ic"><svg><use href="#i-graph"/></svg></span><h3>Open</h3><p>เปิดแผนผังความสัมพันธ์หลายชั้น ขยายทีละจุด และดูทุกเส้นพร้อมระดับความเชื่อมั่น</p></div>
-    <div><span class="pill-ic"><svg><use href="#i-doc"/></svg></span><h3>Reveal</h3><p>ทุกเส้นชี้กลับไปยังไฟล์และแถวต้นทาง ข้อสังเกตอัตโนมัติแสดงพร้อมเหตุผลและข้อจำกัด</p></div>
-    <div><span class="pill-ic"><svg><use href="#i-review"/></svg></span><h3>Review</h3><p>ผู้ตรวจทานยืนยันหรือปฏิเสธการจับคู่ที่ไม่แน่นอน ก่อนนำผลไปเผยแพร่</p></div>
+  <div class="home-body">
+   <h2 class="hsec center">ภาพรวมการจัดซื้อจัดจ้าง</h2>
+   <div class="kpis" id="stats" aria-label="ขนาดข้อมูล"></div>
+   <h2 class="hsec">อยากเริ่มจากตรงไหน</h2>
+   <div class="entry-cards">
+    <button type="button" class="entry" style="--ec:var(--type-study-abroad-ink)" data-go="dashboard"><strong>ภาพรวมและตัวชี้วัด</strong><p>ดูมูลค่าสัญญา วิธีจัดซื้อ จังหวัด และตัวชี้วัดที่ควรตรวจทั้งชุดข้อมูล</p><span>เปิดภาพรวม ›</span></button>
+    <button type="button" class="entry" style="--ec:var(--type-ambassador-ink)" data-browse="projects"><strong>ค้นหาโครงการ</strong><p>ดูว่าโครงการไหนมีมูลค่าสูง มีใครเป็นผู้เกี่ยวข้อง และเสนอราคากี่ราย</p><span>ค้นหาโครงการ ›</span></button>
+    <button type="button" class="entry" style="--ec:var(--trust-navy)" data-browse="agencies"><strong>ค้นหาหน่วยงาน</strong><p>ดูว่าหน่วยงานไหนจ้างมูลค่ามาก และจ้างใครบ้าง</p><span>ค้นหาหน่วยงาน ›</span></button>
    </div>
+   <div class="feature">
+    <svg class="feature-art" viewBox="0 0 320 220" aria-hidden="true"><path d="M70 52 160 110M250 52 160 110M160 110 88 170"/><path class="dash" d="M160 110 232 170"/><circle class="c1" cx="62" cy="46" r="20"/><circle class="c2" cx="258" cy="46" r="20"/><circle class="c3" cx="160" cy="110" r="26"/><circle class="hollow" cx="84" cy="176" r="20"/><circle class="hollow" cx="236" cy="176" r="20"/></svg>
+    <div><h2>มองความสัมพันธ์ที่ซ่อนอยู่ในข้อมูล</h2><p>สำรวจเครือข่ายความสัมพันธ์ระหว่างหน่วยงาน บริษัท และบุคคลผ่านกราฟหลายชั้น ที่ใช้งานได้ง่าย กดจุดหรือเส้นเพื่อดูหลักฐานต้นทางได้ทุกจุด</p><button type="button" class="btn primary" data-go="graph">สำรวจความสัมพันธ์ ›</button></div>
+   </div>
+   <div class="hrow"><h2 class="hsec">เรื่องตัวอย่างที่เริ่มสำรวจได้</h2><button type="button" class="linkish" data-browse="projects">ดูทั้งหมด →</button></div>
+   <div class="home-table" id="starters"></div>
+   <div class="home-note"><svg><use href="#i-info"/></svg><span>ความเกี่ยวข้องและประเด็นที่แสดงเป็นจุดเริ่มต้นของการตรวจสอบ ไม่ใช่ข้อสรุปว่ามีการกระทำผิด</span></div>
   </div>
+  <footer class="home-foot"><span>ข้อมูลจาก e-GP และทะเบียนนิติบุคคล DBD · ข้อมูลเปิดของรัฐ · TOR เป็นเครื่องมือช่วยตรวจสอบ ไม่ใช่ข้อสรุปว่ามีการกระทำผิด</span><span><span id="rail-data"></span> · <span id="api-state" class="api-state">กำลังเชื่อมต่อ…</span></span></footer>
  </section>
 
  <!-- DASHBOARD -->
@@ -315,6 +319,6 @@
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script src="assets/data/sample-projects.js"></script>
-<script src="assets/js/tor.js?v=11"></script>
+<script src="assets/js/tor.js?v=14"></script>
 </body>
 </html>

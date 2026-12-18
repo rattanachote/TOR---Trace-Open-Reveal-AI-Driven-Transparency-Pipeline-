@@ -2,6 +2,9 @@
 .env
 backups/
 logs/
+2026-09-14/
+2026-09-15/
+DBD_SNAPSHOTS.md
 
 # Databases and dumps (the procurement database lives outside this folder and is far too large for GitHub)
 *.sqlite3

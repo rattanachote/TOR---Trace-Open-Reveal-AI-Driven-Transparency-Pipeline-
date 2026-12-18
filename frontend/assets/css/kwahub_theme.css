@@ -1,71 +1,166 @@
-/* =========================================================
-   Theme tokens อ้างอิงจาก kwahub.com/th (ดึงเมื่อ 18 ธ.ค. 2569)
-   ค่าสีวัดจากภาพหน้าจอ ความคลาดเคลื่อน ±2–4 ต่อช่องสี
-   ควรยืนยันค่าจริงด้วย DevTools ก่อนใช้งานจริง
-   ========================================================= */
+/* =====================================================================
+   KwaHub theme tokens  (v2 · 19 ธ.ค. 2569)
+   ---------------------------------------------------------------------
+   [CONFIRMED]  = คัดลอกจากค่าที่เจอใน DevTools (Inspect) ของ kwahub.com/th
+   [MEASURED]   = วัดจากภาพหน้าจอ ยังไม่ได้ยืนยันจาก CSS จริง
+   ไม่ได้ใส่ตัวแปร --it-* และ "injected stylesheet" เพราะมาจาก extension
+   ของเบราว์เซอร์ ไม่ใช่ของ KwaHub
+   ===================================================================== */
+
+/* ---------- 1. Fonts [CONFIRMED] ---------- */
+@font-face {
+  font-family: "Noto Sans Thai";
+  font-style: normal;
+  font-weight: 100 900;           /* variable font ไฟล์เดียว */
+  font-display: swap;
+  src: url(/fonts/noto-sans-thai.woff2) format("woff2");
+  unicode-range: U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC;
+}
+
 :root {
-  /* ---------- Brand / Navy (hero, ปุ่มหลัก, แบนเนอร์ CTA) ---------- */
-  --navy-950: #091D38;   /* hero ด้านบน */
-  --navy-900: #0B1E3A;   /* ปุ่มหลัก "ถาม AI" / ปุ่มเข้ม */
-  --navy-800: #0B2345;   /* hero กลาง */
-  --navy-700: #0D2B51;   /* hero ด้านล่าง / CTA ปลายไล่สี */
-  --hero-gradient: linear-gradient(180deg, #091D38 0%, #0D2B51 100%);
-  --cta-gradient: linear-gradient(90deg, #0B1F3A 0%, #0F294D 100%);
-  --highlight: #94C0FF;  /* คำเน้นใน H1 ("ยังเปิดรับ") */
-  --highlight-line: #6383B4; /* เส้นใต้คำเน้น */
-  --chip-on-dark-bg: #1A3050;    /* ชิปคำแนะนำบนพื้นเข้ม */
-  --chip-on-dark-border: #435772;
+  --font-internhub: "Noto Sans Thai", "Noto Sans", system-ui, sans-serif; /* ฟอนต์ของ body */
+  --font-thai:      "Noto Sans Thai", "Noto Sans", system-ui, sans-serif;
+  /* หมายเหตุ: CSS ประกาศ --font-display ไว้ 2 ครั้ง ตัวหลังชนะ และขึ้นต้นด้วย "Kodchasan"
+     แต่ไม่พบ @font-face ของ Kodchasan หน้าเว็บจึงแสดงเป็น Noto Sans Thai (ตรงกับที่เห็นจริง)
+     ถ้าจะทำให้เหมือนที่ "เห็น" ให้ใช้ Noto Sans Thai เป็นตัวแรก */
+  --font-display:   "Noto Sans Thai", "Noto Sans", system-ui, sans-serif;
 
-  /* ---------- Neutral ---------- */
-  --bg-page: #FAFBFD;
-  --bg-footer: #F6F7FB;
-  --bg-muted: #F5F6FA;   /* แถบท้ายการ์ด "ดูทั้งหมด" */
-  --surface: #FFFFFF;
-  --pill-meta-bg: #EEF1F5; /* ป้ายข้อมูลย่อยในการ์ด (วันที่ / สถานที่) โดยประมาณ */
-  --border: #E5E7EB;       /* โดยประมาณ */
-  --text-strong: #0F172A;  /* หัวข้อ / ชื่อรายการ (โดยประมาณ) */
-  --text: #1E293B;
-  --text-muted: #4F5168;   /* ข้อความรอง */
-  --text-subtle: #64748B;
+  /* ---------- 2. Type scale [CONFIRMED] ---------- */
+  --type-caption: .6875rem;  /* 11px */
+  --type-label:   .75rem;    /* 12px */
+  --type-copy:    .8125rem;  /* 13px */
+  --type-control: .875rem;   /* 14px */
+  --type-body:    .9375rem;  /* 15px */
+  --type-title:   1.125rem;  /* 18px */
+  --type-dialog:  1.5rem;    /* 24px */
+  --type-display: 2.375rem;  /* 38px  (H1 hero) */
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
 
-  /* ---------- Category colors (หัวใจของธีม) ---------- */
-  /* ฝึกงาน = เขียว */
-  --cat-intern: #16B785;  --cat-intern-strong: #067D55;  --cat-intern-soft: #E6F5EE;  --cat-intern-poster: #12AF7A;
-  /* งานแข่ง / Hackathon = ส้ม */
-  --cat-hack: #F99630;    --cat-hack-strong: #A95300;    --cat-hack-soft: #FEF1E0;    --cat-hack-poster: #F67C22;
-  /* ทุน / เรียนต่อต่างประเทศ = น้ำเงิน */
-  --cat-schol: #3C81FA;   --cat-schol-strong: #1C59C4;   --cat-schol-soft: #E8EFFF;   --cat-schol-poster: #2563E9;
-  /* Ambassador = ม่วง */
-  --cat-amb: #7748F0;     --cat-amb-strong: #6131D2;     --cat-amb-soft: #EFEAFE;
+  /* ---------- 3. Brand [CONFIRMED] ---------- */
+  --trust-navy:   #0b1f3a;   /* สีหลัก: ตัวอักษรเข้ม ปุ่มหลัก */
+  --trust-navy-2: #12305a;
+  --trust-blue:   #1b60d7;   /* accent ของหน้า landing */
+  --trust-blue-hover: #154db0;
+  --trust-sky:    #9cc3ff;   /* คำเน้นบน hero ("ยังเปิดรับ") */
+  --quiet-accent: #6482b6;
+  --quiet-accent-hover: #5772a0;
 
-  /* ---------- Status ---------- */
-  --urgent-bg: #FFD8D1;   --urgent-text: #8E1F0C;  --urgent-dot: #E5484D;  /* เหลือ 1 ชม. */
-  --soon-bg: #FEE8C2;     --soon-text: #884801;    /* เหลือ N วัน */
-  --soon-row-bg: #FFF8E6; --soon-row-border: #FCEFD0; /* แถวใกล้ปิดรับ */
-  --verified: #0D915F;    /* "ตรวจกับเว็บผู้จัด" */
-  --badge-red: #F11D4D;   /* จุดแจ้งเตือน 99+ */
-  --countdown-badge: #FBD042; /* วงกลม "เหลือ 28 วัน" บนโปสเตอร์ */
+  /* ---------- 4. Base UI [CONFIRMED] ---------- */
+  --background: #fff;
+  --surface: #fff;
+  --surface-muted: #f1f3f6;
+  --text: #20242c;
+  --text-muted: #626a78;
+  --text-faint: #5d687c;
+  --ink-strong: #1b2a43;
+  --border: #dfe3e9;
+  --border-strong: #c9ced7;
+  --accent: #1d5fd1;
+  --accent-hover: #174fae;
+  --accent-soft: #eaf1fc;
+  --active-border: #9bb8e7;
+  --control-label-accent: #3063bb;
+  --radius: 8px;
+  --dialog-heading: #17203d;
+  --dialog-text: #202a48;
+  /* ยังขาดอีก 12 ตัวที่ DevTools ซ่อนไว้ ("Show all properties (12 more)") */
 
-  /* ---------- Promo panels ---------- */
-  --panel-blue: #E8F1FF;  --panel-blue-label: #0D53C3;   /* สำหรับนักศึกษา */
-  --panel-cream: #FFF3D9; --panel-cream-label: #965900;  /* สำหรับผู้จัด */
+  /* ---------- 5. Status [CONFIRMED] ---------- */
+  --danger: #b42318;   --danger-soft: #fff1f0;
+  --warning: #8b5708;  --warning-soft: #fff6df;
+  --success: #246846;  --success-soft: #eaf7f0;
+  --info-ink: #355477; --info-soft: #eff5fd;   --info-border: #bfd0e9;
 
-  /* ---------- Shape / spacing (ประมาณจากภาพ) ---------- */
-  --container: 1152px;      /* ความกว้างเนื้อหาหลัก */
-  --container-narrow: 864px;/* การ์ด "ใกล้ปิดรับ" */
-  --search-width: 680px;
-  --header-h: 64px;
-  --radius-sm: 8px;   /* ชิป / ป้าย */
-  --radius-md: 12px;  /* ช่องค้นหา / ปุ่ม */
-  --radius-lg: 16px;  /* การ์ด */
-  --radius-xl: 20px;  /* แผงโปรโมต / แบนเนอร์ CTA */
-  --radius-pill: 999px;
-  --shadow-card: 0 10px 30px rgba(15, 23, 42, .08);
-  --shadow-float: 0 20px 50px rgba(9, 29, 56, .18); /* การ์ดที่ซ้อนทับ hero */
+  /* ---------- 6. Type badges [CONFIRMED] ----------
+     หมายเหตุ: สีชุดนี้ "ไม่ตรง" กับไทล์ประเภทบนหน้าแรก (หน้าแรกเห็นฝึกงาน=เขียว, ทุน=น้ำเงิน)
+     น่าจะใช้กับป้ายในหน้ารายการ / หน้ารายละเอียด ส่วนหน้าแรกมีสีชุดอื่น (ดูหมวด 9) */
+  --type-internship-bg: #f4f0ff;   --type-internship-border: #cbbdf8;   --type-internship-ink: #6d4be8;   --type-internship-gradient-start: #ebe4ff;
+  --type-hackathon-bg: #fff0f8;    --type-hackathon-border: #f3b9d7;    --type-hackathon-ink: #b43a78;    --type-hackathon-gradient-start: #ffe5f2;
+  --type-ambassador-bg: #fff5e8;   --type-ambassador-border: #efc48a;   --type-ambassador-ink: #9b5600;   --type-ambassador-gradient-start: #ffebcf;
+  --type-study-abroad-bg: #eaf8f3; --type-study-abroad-border: #a9d9ca; --type-study-abroad-ink: #13705d; --type-study-abroad-gradient-start: #d9f1e8;
+  --type-event-bg: #f3f4f6;        --type-event-border: #d7dbe2;        --type-event-ink: #596171;        --type-event-gradient-start: #f7f8fa; --type-event-gradient-mid: #fafbfc;
 
-  /* ---------- Typography ---------- */
-  /* ตัวอักษรดูคล้าย Noto Sans Thai (ยังไม่ยืนยัน) */
-  --font: "Noto Sans Thai", "Inter", system-ui, sans-serif;
-  --h1: 44px/1.3 700;  --h2: 28px/1.35 700;  --h3: 18px/1.4 600;
-  --body: 15px/1.6 400; --small: 13px/1.5 400; --tiny: 12px/1.4 500;
+  /* ---------- 7. Motion [CONFIRMED] ---------- */
+  --motion-fast: .14s;
+  --motion-base: .18s;
+  --motion-ease: cubic-bezier(.22, 1, .36, 1);
+}
+
+/* ---------- 8. Landing page [CONFIRMED] ---------- */
+.kwahub-landing {
+  --home-ink: var(--trust-navy);
+  --home-ink-2: #46546b;
+  --home-ink-3: #5f6b80;
+  --home-line: #0b1f3a1f;          /* navy 12% */
+  --home-surface: #f4f6fa;
+  --home-accent: var(--trust-blue);
+  --home-width: min(1280px, calc(100% - 96px));
+  --home-ease: cubic-bezier(.22, 1, .36, 1);
+  --landing-content-width: 1280px;
+  --landing-content-gutter: 96px;
+  background: #fff;
+  color: var(--home-ink);
+  font-family: var(--font-display);
+  min-height: 100svh;
+}
+@media (max-width: 900px) {
+  .kwahub-landing { --landing-content-gutter: 48px; }
+}
+
+body {
+  font-family: var(--font-internhub);
+  font-size: var(--type-body);
+  line-height: 1.5;
+  background: var(--background);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-kerning: normal;
+  font-optical-sizing: auto;
+}
+
+/* Header: โปร่งใสบน hero → เป็นแก้วฝ้าสีขาวเมื่อเลื่อนหน้า (ใช้ attribute data-scrolled) */
+.kwahub-landing-header.is-site-header {
+  --nav-ink: var(--trust-navy);
+  --nav-ink-2: #46546b;
+  --nav-hover: #eef3fb;
+  --nav-line: #0b1f3a1a;
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: #ffffffdb;            /* ขาว 86% */
+  border-bottom: 1px solid var(--nav-line);
+  -webkit-backdrop-filter: saturate(1.6) blur(14px);
+  backdrop-filter: saturate(1.6) blur(14px);
+  transition: background-color .26s var(--home-ease, ease),
+              border-color .26s var(--home-ease, ease),
+              box-shadow .26s var(--home-ease, ease);
+}
+.kwahub-landing .is-site-header:not([data-scrolled]) {
+  --nav-ink: #fff;
+  --nav-ink-2: #ffffffd6;
+  --nav-hover: #ffffff1a;
+  --nav-line: #ffffff29;
+  background: transparent;
+  border-bottom-color: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* ---------- 9. ยังไม่ยืนยัน [MEASURED] ----------
+   วัดจากภาพหน้าจอหน้าแรก ควร Inspect ส่วนเหล่านี้เพิ่ม: hero, ไทล์ประเภท, การ์ดใกล้ปิดรับ, การ์ดโปสเตอร์ */
+:root {
+  --m-hero-gradient: linear-gradient(180deg, #091D38 0%, #0D2B51 100%);
+  --m-tile-green-bg: #E6F5EE;  --m-tile-green-ink: #067D55;
+  --m-tile-orange-bg: #FEF1E0; --m-tile-orange-ink: #A95300;
+  --m-tile-blue-bg: #E8EFFF;   --m-tile-blue-ink: #1C59C4;
+  --m-tile-purple-bg: #EFEAFE; --m-tile-purple-ink: #6131D2;
+  --m-soon-row-bg: #FFF8E6;    --m-soon-pill-bg: #FEE8C2;   --m-soon-pill-ink: #884801;
+  --m-urgent-pill-bg: #FFD8D1; --m-urgent-pill-ink: #8E1F0C;
+  --m-panel-blue: #E8F1FF;     --m-panel-cream: #FFF3D9;
+  --m-countdown-badge: #FBD042;
+  --m-radius-card: 16px;       --m-radius-panel: 20px;
 }
