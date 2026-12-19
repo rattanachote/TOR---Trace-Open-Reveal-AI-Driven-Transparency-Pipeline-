@@ -106,7 +106,7 @@ async function api(path, params = {}, timeout = 25000, body) {
 }
 const post = (path, body, timeout = 20000) => api(path, {}, timeout, body);
 // Offline sample mode has no accounts: it can browse and export, never confirm.
-const can = perm => (S.publicMode || !S.api) ? ['data.view', 'data.export'].includes(perm) : !!S.user?.permissions?.includes(perm);
+const can = perm => (S.publicMode || !S.api || !S.user) ? ['data.view', 'data.export'].includes(perm) : !!S.user?.permissions?.includes(perm);
 const internal = () => S.api && !S.publicMode;  // full workspace (expand, re-center, save) vs. read-only views
 async function probe() {
  const st = $('#api-state');
@@ -769,7 +769,7 @@ function evidenceHTML(ev) {
  if (typeof ev === 'string') {
   const f = (file, label, title) => `<a href="${esc(evUrl('/api/evidence/dbd', {source: ev, file}))}" target="_blank" rel="noopener" title="${esc(title)}">${icon('i-doc')}${label}</a>`;
   return `<div class="evid">${icon('i-doc')}<div class="evid-body"><span>ทะเบียน DBD: ${esc(ev)}</span>
-   ${S.api ? `<div class="evid-links">${f('profile.pdf', 'เอกสารข้อมูลนิติบุคคล (PDF)', 'ไฟล์ PDF ที่เก็บจาก DBD ณ วันที่เก็บข้อมูล')}${f('raw.json', 'ข้อมูลดิบ DBD', 'raw.json — คำตอบจาก DBD ก่อนแปลง')}${f('company.json', 'company.json', 'ข้อมูลที่แปลงแล้วซึ่งใช้สร้างเส้นเชื่อม')}${f('manifest.json', 'manifest + แฮช', 'วันที่เก็บและ SHA-256 ของแต่ละไฟล์')}</div>` : ''}</div></div>`;
+   ${S.api && (S.user || S.publicMode) ? `<div class="evid-links">${f('profile.pdf', 'เอกสารข้อมูลนิติบุคคล (PDF)', 'ไฟล์ PDF ที่เก็บจาก DBD ณ วันที่เก็บข้อมูล')}${f('raw.json', 'ข้อมูลดิบ DBD', 'raw.json — คำตอบจาก DBD ก่อนแปลง')}${f('company.json', 'company.json', 'ข้อมูลที่แปลงแล้วซึ่งใช้สร้างเส้นเชื่อม')}${f('manifest.json', 'manifest + แฮช', 'วันที่เก็บและ SHA-256 ของแต่ละไฟล์')}</div>` : ''}</div></div>`;
  }
  const seq = ev.sequence ?? ev.source_sequence, q = {archive: ev.archive, member: ev.member, seq};
  const canFetch = S.api && ev.archive && ev.member && seq != null;
@@ -1758,6 +1758,7 @@ async function enterApp(user) {
  S.user = user; $('#auth').hidden = true; S.publicMode = false;
  if (user.must_change) return forcePasswordChange();
  const initials = tidy(user.name).split(' ').map(w => w[0]).join('').slice(0, 2) || user.username[0];
+ $$('[data-go="cases"],[data-go="review"]').forEach(el => el.hidden = false); $('#save-case').hidden = false;
  $('#me').hidden = false; $('#me-avatar').textContent = initials.toUpperCase();
  $('#me-name').textContent = user.name; $('#me-name').title = user.name; $('#me-role').textContent = user.role_label + ' · @' + user.username;
  const admin = can('users.manage') || can('roles.manage');
@@ -1767,10 +1768,19 @@ async function enterApp(user) {
  await loadReviews(); renderHome(); drawHomeBg();
  if (!readHash()) showHome();
 }
+// Visitors browse read-only data without an account; sign-in only adds saving, review and admin.
+function enterGuest() {
+ S.user = null; S.reviews = {}; S.graph = null; S.publicMode = false; $('#auth').hidden = true; $('#pw-modal').hidden = true;
+ $('#me').hidden = true; $('#nav-admin').hidden = true; $('#admin-label').hidden = true;
+ $$('[data-go="cases"],[data-go="review"],#review-badge,#cases-badge').forEach(el => el.hidden = true);
+ $('#save-case').hidden = true; $('#open-export').hidden = $('#export-json').hidden = !can('data.export');
+ history.replaceState(null, '', location.pathname);
+ renderHome(); drawHomeBg(); showHome();
+}
+$('#auth-guest').onclick = () => enterGuest();
 $('#me-logout').onclick = async () => {
  try { await post('/api/auth/logout', {}); } catch {}
- S.user = null; S.reviews = {}; S.graph = null; $('#me').hidden = true; history.replaceState(null, '', location.pathname);
- showAuth('login'); toast('ออกจากระบบแล้ว');
+ enterGuest(); toast('ออกจากระบบแล้ว');
 };
 $('#me-password').onclick = () => { $('#pw-modal').hidden = false; $('#pw-err').hidden = true; $('#pw-form').reset(); $('#pw-form [name=current]').focus(); };
 $('#pw-cancel').onclick = () => { if (!S.user?.must_change) $('#pw-modal').hidden = true; };
@@ -1894,6 +1904,6 @@ $('#admin').addEventListener('submit', ev => {
  if (!S.api) { $('#save-case').hidden = true; renderHome(); drawHomeBg(); if (!readHash()) showHome(); return; }
  try { const me = await api('/api/auth/me'); S.user = me.user; } catch {}
  if (publicRoute()) return;
- if (S.user) await enterApp(S.user); else showAuth('login');
+ if (S.user) await enterApp(S.user); else enterGuest();
 })();
 })();

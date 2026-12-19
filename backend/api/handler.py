@@ -15,6 +15,9 @@ from api import accounts_api, analytics_api, cases_api, data_api, evidence_api, 
 MAX_BODY = 65536
 RATE_LIMIT = 300            # API requests per minute per account (or per IP when signed out)
 # Allowed while an account still has to replace an admin-set password.
+# Read-only data routes open to visitors without an account. Review queues, identity leads and DBD registry files
+# (company.json lists natural persons) stay behind login.
+GUEST_DENY = {'/api/reviews', '/api/review/same-name', '/api/evidence/dbd'}
 MUST_CHANGE_ALLOWED = {'/api/auth/me', '/api/auth/password', '/api/auth/logout', '/api/stats', '/api/health'}
 SECURITY_HEADERS = {
  'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'same-origin',
@@ -103,8 +106,9 @@ class Handler(SimpleHTTPRequestHandler):
   return self.send_json({'user': accounts.public_user(user)},
    cookie=f'tor_session={token}; HttpOnly; SameSite=Strict; Path=/; Max-Age={accounts.SESSION_DAYS * 86400}')
 
- def check_access(self, route, path):
-  user = self.require() if route.access == routes.LOGIN else self.require(route.access) if route.access else self.current_user()
+ def check_access(self, route, path, guest_ok=False):
+  guest = guest_ok and route.access == 'data.view' and path not in GUEST_DENY and not self.current_user()
+  user = self.current_user() if guest else self.require() if route.access == routes.LOGIN else self.require(route.access) if route.access else self.current_user()
   if user and user.get('must_change') and route.access and path not in MUST_CHANGE_ALLOWED:
    raise accounts.AuthError(403, 'กรุณาเปลี่ยนรหัสผ่านก่อนใช้งาน')
   if rate_limited(('user', user['id']) if user else ('ip', self.client_address[0])):
@@ -119,7 +123,7 @@ class Handler(SimpleHTTPRequestHandler):
   query = parse_qs(url.query); q = lambda k, d='': query.get(k, [d])[0]
   try:
    if not route: return self.send_json({'error': 'ไม่พบ API'}, 404)
-   self.check_access(route, url.path)
+   self.check_access(route, url.path, guest_ok=True)
    if not route.db: return route.fn(self, q)
    with db() as c:
     if route.search:

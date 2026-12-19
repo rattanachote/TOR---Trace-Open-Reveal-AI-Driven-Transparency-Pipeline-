@@ -11,7 +11,7 @@
  <link rel="stylesheet" href="assets/css/kwahub_theme.css?v=2">
  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
  <link rel="stylesheet" href="assets/css/kwahub_skin.css?v=5">
- <link rel="stylesheet" href="assets/css/kwahub_layout.css?v=11">
+ <link rel="stylesheet" href="assets/css/kwahub_layout.css?v=12">
 </head>
 <body class="kwahub-landing" data-mode="home">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -118,8 +118,10 @@
    <div class="hero-hint">ลองค้น: <button type="button" data-try="68099218030">68099218030</button><button type="button" data-try="0102504000650">0102504000650</button><button type="button" data-try="รถโดยสาร">รถโดยสาร</button><button type="button" data-try="ปวิตรปก">ปวิตรปก</button></div>
   </div>
   <div class="home-body">
+   <div class="overview">
    <h2 class="hsec center">ภาพรวมการจัดซื้อจัดจ้าง</h2>
    <div class="kpis" id="stats" aria-label="ขนาดข้อมูล"></div>
+   </div>
    <h2 class="hsec">อยากเริ่มจากตรงไหน</h2>
    <div class="entry-cards">
     <button type="button" class="entry" style="--ec:var(--type-study-abroad-ink)" data-go="dashboard"><strong>ภาพรวมและตัวชี้วัด</strong><p>ดูมูลค่าสัญญา วิธีจัดซื้อ จังหวัด และตัวชี้วัดที่ควรตรวจทั้งชุดข้อมูล</p><span>เปิดภาพรวม ›</span></button>
@@ -275,6 +277,7 @@
     <div class="err" id="auth-err" hidden></div>
     <button class="btn primary block" type="submit" id="auth-submit">เข้าสู่ระบบ</button>
    </form>
+   <button class="btn block" type="button" id="auth-guest">ดูข้อมูลโดยไม่ต้องเข้าสู่ระบบ</button>
    <a class="btn block pub-entry" href="#public"><svg><use href="#i-globe"/></svg>ดูเรื่องที่ตรวจทานและเผยแพร่แล้ว — ไม่ต้องเข้าสู่ระบบ</a>
    <p class="auth-note"><svg><use href="#i-lock"/></svg><span>บัญชีที่สมัครใหม่อยู่ในบทบาท <b>ผู้ใช้งาน</b> — ดูข้อมูล รายละเอียด แผนผัง และหลักฐานได้ทั้งหมด แต่การยืนยันข้อมูลก่อนเผยแพร่ทำได้เฉพาะผู้ดูแลหรือบทบาทที่ได้รับสิทธิ์</span></p>
   </div>
@@ -319,6 +322,6 @@
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script src="assets/data/sample-projects.js"></script>
-<script src="assets/js/tor.js?v=14"></script>
+<script src="assets/js/tor.js?v=15"></script>
 </body>
 </html>
