@@ -66,9 +66,44 @@ def agency_units(c, sub):
   _UNITS[sub] = [{'parent': p, 'rows': n} for p, n in seen.most_common(30) if n >= 3]
  return _UNITS[sub]
 
+
+def _adv(q):
+ """Province / contract-value / contract-count filters. They are answered from analytics.sqlite3 (per-agency and per-company totals)."""
+ def num(k):
+  v = q(k, '').strip()
+  try: return float(v) if v else None
+  except ValueError: return None
+ a = {'province': q('province', '').strip(), 'min_amount': num('min_amount'), 'max_amount': num('max_amount'), 'min_n': num('min_n'), 'max_n': num('max_n')}
+ a['on'] = bool(a['province']) or any(a[k] is not None for k in ('min_amount', 'max_amount', 'min_n', 'max_n'))
+ return a
+
+def _adv_having(a, n='n', amt='amount'):
+ conds, args = [], []
+ for key, col, op in (('min_n', n, '>='), ('max_n', n, '<='), ('min_amount', amt, '>='), ('max_amount', amt, '<=')):
+  if a[key] is not None: conds.append(f'{col} {op} ?'); args.append(a[key])
+ return conds, args
+
+@get('/api/provinces', 'data.view')
+def provinces(h, q):
+ from api.analytics_api import adb
+ with adb() as a:
+  return h.send_json({'items': [r[0] for r in a.execute("SELECT DISTINCT province FROM province_year WHERE province<>'ไม่ระบุ' ORDER BY province")]})
+
 @get('/api/agencies', 'data.view', db=True, search=True)
 def agencies(h, q, c):
  size=max(1,min(50,int(q('limit','30'))));cursor=q('cursor');term=q('q').strip();min_rows=max(0,min(100000000,int(q('min_rows','0'))))
+ adv=_adv(q)
+ if adv['on']:
+  from api.analytics_api import adb
+  conds, args = ['agency>?'], [cursor]
+  if term: conds.append('agency LIKE ?'); args.append('%'+term+'%')
+  hv, hargs = _adv_having(adv, 'SUM(n)', 'SUM(amount)')
+  if adv['province']: src, conds, args = 'agency_province', conds + ['province=?'], args + [adv['province']]
+  else: src = 'agency_year'
+  with adb() as a:
+   rows = a.execute(f"SELECT agency AS name,SUM(n) AS source_rows,SUM(amount) AS amount FROM {src} WHERE "+' AND '.join(conds)+" GROUP BY agency"+(' HAVING '+' AND '.join(hv) if hv else '')+" ORDER BY agency LIMIT ?", args+hargs+[size+1]).fetchall()
+  page = rows[:size]
+  return h.send_json({'items':[dict(r) for r in page],'next':page[-1]['name'] if len(rows)>size else None,'filtered':True,'identity_note':'ตัวกรองจังหวัด/มูลค่า/จำนวนสัญญา นับจากสัญญาที่ลงทะเบียนไว้ตามปีงบประมาณ'})
  cond,found=like_any('name',like(term));rows=c.execute('SELECT name,source_rows FROM agency_catalog WHERE name>? AND '+cond+' AND source_rows>=? ORDER BY name LIMIT ?',(cursor,*found,min_rows,size+1)).fetchall();page=rows[:size]
  items=[dict(r) for r in page]
  for it in items:
@@ -130,6 +165,22 @@ def projects(h, q, c):
 @get('/api/companies', 'data.view', db=True, search=True)
 def companies(h, q, c):
  limit=max(1,min(50,int(q('limit','30'))));after=int(q('after','0'));term=q('q').strip()
+ adv=_adv(q)
+ if adv['on']:
+  from api.analytics_api import adb
+  with adb() as a:
+   if adv['province']:
+    conds, args = ['w.province=?', 'LENGTH(w.winner)=13', 'w.winner>?'], [adv['province'], q('cursor')]
+    if term: conds.append('(s.name LIKE ? OR w.winner LIKE ?)'); args += ['%'+term+'%', '%'+term+'%']
+    hv, hargs = _adv_having(adv, 'SUM(w.n)', 'SUM(w.amount)')
+    rows = a.execute("SELECT w.winner AS cid,COALESCE(s.name,w.winner) AS name,SUM(w.n) AS contract_rows,SUM(w.amount) AS amount FROM province_winner w LEFT JOIN company_stats s ON s.winner=w.winner WHERE "+' AND '.join(conds)+" GROUP BY w.winner"+(' HAVING '+' AND '.join(hv) if hv else '')+" ORDER BY w.winner LIMIT ?", args+hargs+[limit+1]).fetchall()
+   else:
+    conds, args = ['LENGTH(winner)=13', 'winner>?'], [q('cursor')]
+    if term: conds.append('(name LIKE ? OR winner LIKE ?)'); args += ['%'+term+'%', '%'+term+'%']
+    hv, hargs = _adv_having(adv, 'n', 'amount')
+    rows = a.execute("SELECT winner AS cid,name,n AS contract_rows,amount FROM company_stats WHERE "+' AND '.join(conds+hv)+" ORDER BY winner LIMIT ?", args+hargs+[limit+1]).fetchall()
+  page = rows[:limit]
+  return h.send_json({'items':[dict(r) for r in page],'next':page[-1]['cid'] if len(rows)>limit else None,'filtered':True})
  aftercid=q('cursor');with_contracts=q('with_contracts')=='1';cond,found=like_any('name_key','%'+compact(term)+'%');conditions=['cid>?','('+cond+' OR cid LIKE ?)'];args=[aftercid,*found,'%'+term+'%']
  if with_contracts:conditions.append('EXISTS(SELECT 1 FROM contracts t WHERE t.cid=companies.cid)')
  rows=c.execute('SELECT cid,name,latest_obs FROM companies WHERE '+' AND '.join(conditions)+' ORDER BY cid LIMIT ?',args+[limit+1]).fetchall();page=rows[:limit]
