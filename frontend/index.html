@@ -7,11 +7,11 @@
  <title>TOR — Trace · Open · Reveal</title>
  <link rel="preconnect" href="https://fonts.googleapis.com">
  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
- <link rel="stylesheet" href="assets/css/tor.css?v=12">
+ <link rel="stylesheet" href="assets/css/tor.css?v=14">
  <link rel="stylesheet" href="assets/css/kwahub_theme.css?v=2">
  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
- <link rel="stylesheet" href="assets/css/kwahub_skin.css?v=5">
- <link rel="stylesheet" href="assets/css/kwahub_layout.css?v=12">
+ <link rel="stylesheet" href="assets/css/kwahub_skin.css?v=8">
+ <link rel="stylesheet" href="assets/css/kwahub_layout.css?v=56">
 </head>
 <body class="kwahub-landing" data-mode="home">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -106,12 +106,13 @@
  <!-- HOME -->
  <section class="home" id="home" aria-labelledby="home-title">
   <div class="home-hero">
+   <canvas id="hero-bg" aria-hidden="true"></canvas>
    <h1 id="home-title">ติดตาม เปิดดู และเห็นความเชื่อมโยง<br>ของการจัดซื้อจัดจ้างภาครัฐ</h1>
    <p class="hero-sub">รวมข้อมูล e-GP กับทะเบียนนิติบุคคล DBD เป็นที่เดียว ทุกความสัมพันธ์เปิดดูเอกสารต้นทางได้</p>
    <form class="hero-search" id="hero-form" role="search">
     <div class="hero-field">
      <svg><use href="#i-search"/></svg>
-     <input id="hero-q" name="q" autocomplete="off" placeholder="ค้นหาชื่อโครงการ บริษัท เลขทะเบียน 13 หลัก หน่วยงาน หรือบุคคล…" aria-label="ค้นหา">
+     <input id="hero-q" name="q" autocomplete="off" placeholder="ค้นหาข้อมูลที่เกี่ยวข้องกับการจัดซื้อจัดจ้าง เช่น ชื่อโครงการ บริษัท หน่วยงาน หรือนิติบุคคล..." aria-label="ค้นหา">
     </div>
     <button class="btn primary" type="submit">ค้นหา</button>
    </form>
@@ -122,15 +123,16 @@
    <h2 class="hsec center">ภาพรวมการจัดซื้อจัดจ้าง</h2>
    <div class="kpis" id="stats" aria-label="ขนาดข้อมูล"></div>
    </div>
-   <h2 class="hsec">อยากเริ่มจากตรงไหน</h2>
+   <h2 class="hsec">เลือกดูตามประเภท</h2>
    <div class="entry-cards">
-    <button type="button" class="entry" style="--ec:var(--type-study-abroad-ink)" data-go="dashboard"><strong>ภาพรวมและตัวชี้วัด</strong><p>ดูมูลค่าสัญญา วิธีจัดซื้อ จังหวัด และตัวชี้วัดที่ควรตรวจทั้งชุดข้อมูล</p><span>เปิดภาพรวม ›</span></button>
-    <button type="button" class="entry" style="--ec:var(--type-ambassador-ink)" data-browse="projects"><strong>ค้นหาโครงการ</strong><p>ดูว่าโครงการไหนมีมูลค่าสูง มีใครเป็นผู้เกี่ยวข้อง และเสนอราคากี่ราย</p><span>ค้นหาโครงการ ›</span></button>
-    <button type="button" class="entry" style="--ec:var(--trust-navy)" data-browse="agencies"><strong>ค้นหาหน่วยงาน</strong><p>ดูว่าหน่วยงานไหนจ้างมูลค่ามาก และจ้างใครบ้าง</p><span>ค้นหาหน่วยงาน ›</span></button>
+    <button type="button" class="entry" style="--tb:var(--m-tile-green-bg);--ec:var(--m-tile-green-ink)" data-go="dashboard"><svg class="entry-bg" aria-hidden="true"><use href="#i-chart"/></svg><strong>ภาพรวมและตัวชี้วัด</strong><p>ดูมูลค่าสัญญา วิธีจัดซื้อ จังหวัด และตัวชี้วัดที่ควรตรวจทั้งชุดข้อมูล</p><span>เปิดภาพรวม<b class="go">→</b></span></button>
+    <button type="button" class="entry" style="--tb:var(--m-tile-orange-bg);--ec:var(--m-tile-orange-ink)" data-browse="projects"><svg class="entry-bg" aria-hidden="true"><use href="#i-project"/></svg><strong>ค้นหาโครงการ</strong><p>ดูว่าโครงการไหนมีมูลค่าสูง มีใครเป็นผู้เกี่ยวข้อง และเสนอราคากี่ราย</p><span>ค้นหาโครงการ<b class="go">→</b></span></button>
+    <button type="button" class="entry" style="--tb:var(--m-tile-purple-bg);--ec:var(--m-tile-purple-ink)" data-browse="agencies"><svg class="entry-bg" aria-hidden="true"><use href="#i-agency"/></svg><strong>ค้นหาหน่วยงาน</strong><p>ดูว่าหน่วยงานไหนจ้างมูลค่ามาก และจ้างใครบ้าง</p><span>ค้นหาหน่วยงาน<b class="go">→</b></span></button>
    </div>
    <div class="feature">
-    <svg class="feature-art" viewBox="0 0 320 220" aria-hidden="true"><path d="M70 52 160 110M250 52 160 110M160 110 88 170"/><path class="dash" d="M160 110 232 170"/><circle class="c1" cx="62" cy="46" r="20"/><circle class="c2" cx="258" cy="46" r="20"/><circle class="c3" cx="160" cy="110" r="26"/><circle class="hollow" cx="84" cy="176" r="20"/><circle class="hollow" cx="236" cy="176" r="20"/></svg>
-    <div><h2>มองความสัมพันธ์ที่ซ่อนอยู่ในข้อมูล</h2><p>สำรวจเครือข่ายความสัมพันธ์ระหว่างหน่วยงาน บริษัท และบุคคลผ่านกราฟหลายชั้น ที่ใช้งานได้ง่าย กดจุดหรือเส้นเพื่อดูหลักฐานต้นทางได้ทุกจุด</p><button type="button" class="btn primary" data-go="graph">สำรวจความสัมพันธ์ ›</button></div>
+    <svg class="feature-bg" aria-hidden="true"><use href="#i-search"/></svg>
+    <svg class="feature-art" viewBox="0 0 600 392" role="img" aria-label="ตัวอย่างแผนผังความสัมพันธ์: หน่วยงานจ้างโครงการ บริษัทได้สัญญา และมีผู้เสนอราคาที่ไม่ได้งาน"><path id="fgp0" class="fg-edge e1" d="M120.1,105.9Q184.6,164.5 266.7,186.9"/><path id="fgp1" class="fg-edge e2" d="M331.4,187.4Q415.4,164.5 478.5,107.2"/><path id="fgp2" class="fg-edge e3 dash" d="M118.9,298.9Q182.9,234.5 267.2,206.8"/><path id="fgp3" class="fg-edge e4 dash" d="M481.1,298.9Q417.1,234.5 332.8,206.8"/><circle class="fg-dot" r="5"><animateMotion dur="2.6s" begin="0s" repeatCount="indefinite"><mpath href="#fgp0"/></animateMotion></circle><circle class="fg-dot" r="5"><animateMotion dur="2.6s" begin="1.3s" repeatCount="indefinite"><mpath href="#fgp1"/></animateMotion></circle><circle class="fg-dot" r="5"><animateMotion dur="3.2s" begin="0.4s" repeatCount="indefinite"><mpath href="#fgp2"/></animateMotion></circle><circle class="fg-dot" r="5"><animateMotion dur="3.2s" begin="1.6s" repeatCount="indefinite"><mpath href="#fgp3"/></animateMotion></circle><g class="fg-pill" transform="translate(189 155)"><rect x="-27.06" y="-13" width="54.12" height="26" rx="13"/><text text-anchor="middle" y="5">จ้าง</text></g><g class="fg-pill" transform="translate(410 156)"><rect x="-48.38" y="-13" width="96.76" height="26" rx="13"/><text text-anchor="middle" y="5">ได้สัญญา</text></g><g class="fg-pill" transform="translate(188 244)"><rect x="-45.92" y="-13" width="91.84" height="26" rx="13"/><text text-anchor="middle" y="5">เสนอราคา</text></g><g class="fg-pill" transform="translate(412 244)"><rect x="-45.92" y="-13" width="91.84" height="26" rx="13"/><text text-anchor="middle" y="5">เสนอราคา</text></g><g class="fg-node agency" transform="translate(96 84)"><circle class="fg-pulse" r="30"/><circle class="fg-disc" r="30"/><use href="#i-agency" x="-15" y="-15" width="30" height="30"/></g><g class="fg-node project" transform="translate(300 196)"><circle class="fg-pulse" r="30"/><circle class="fg-disc" r="30"/><use href="#i-project" x="-15" y="-15" width="30" height="30"/></g><g class="fg-node company" transform="translate(504 84)"><circle class="fg-pulse" r="30"/><circle class="fg-disc" r="30"/><use href="#i-company" x="-15" y="-15" width="30" height="30"/><g transform="translate(22 -22)"><circle r="11" class="fg-badge"/><use href="#i-check" x="-7" y="-7" width="14" height="14"/></g></g><g class="fg-node loser" transform="translate(96 322)"><circle class="fg-pulse" r="30"/><circle class="fg-disc" r="30"/><use href="#i-company" x="-15" y="-15" width="30" height="30"/></g><g class="fg-node loser" transform="translate(504 322)"><circle class="fg-pulse" r="30"/><circle class="fg-disc" r="30"/><use href="#i-company" x="-15" y="-15" width="30" height="30"/></g><text class="fg-cap" x="96" y="38" text-anchor="middle">หน่วยงานผู้จ้าง</text><text class="fg-cap" x="300" y="138" text-anchor="middle">โครงการ</text><text class="fg-cap" x="504" y="38" text-anchor="middle">บริษัทผู้ได้สัญญา</text><text class="fg-cap" x="96" y="378" text-anchor="middle">ผู้เสนอราคา</text><text class="fg-cap" x="504" y="378" text-anchor="middle">ผู้เสนอราคา</text></svg>
+    <div><h2>มองความสัมพันธ์ที่ซ่อนอยู่ในข้อมูล</h2><p>สำรวจเครือข่ายความสัมพันธ์ระหว่างหน่วยงาน บริษัท และบุคคลผ่านกราฟหลายชั้น ที่ใช้งานได้ง่าย กดจุดหรือเส้นเพื่อดูหลักฐานต้นทางได้ทุกจุด</p><button type="button" class="feature-link" data-go="graph"><span>สำรวจความสัมพันธ์</span><b class="go">→</b></button></div>
    </div>
    <div class="hrow"><h2 class="hsec">เรื่องตัวอย่างที่เริ่มสำรวจได้</h2><button type="button" class="linkish" data-browse="projects">ดูทั้งหมด →</button></div>
    <div class="home-table" id="starters"></div>
@@ -322,6 +324,6 @@
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script src="assets/data/sample-projects.js"></script>
-<script src="assets/js/tor.js?v=15"></script>
+<script src="assets/js/tor.js?v=28"></script>
 </body>
 </html>

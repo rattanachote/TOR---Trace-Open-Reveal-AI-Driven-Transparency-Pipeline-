@@ -15,8 +15,16 @@ APP = BACKEND.parent
 ROOT = APP.parent
 FRONTEND = APP / 'frontend'
 VENDOR = APP / 'vendor'
-DATA = ROOT / 'output' / 'linked-data'
+# Data lives inside this project folder (git-ignored): output/linked-data/, Data.go.th/,
+# 2026-09-14/, 2026-09-15/. Fall back to the parent folder for older layouts.
+DATA = APP / 'output' / 'linked-data'
+if not (DATA / 'procurement.sqlite3').is_file():
+ DATA = ROOT / 'output' / 'linked-data'
 DB = DATA / 'procurement.sqlite3'
+# Raw source files (Data.go.th ZIPs) sit beside output/.
+SOURCES = DATA.resolve().parents[1] if DATA.exists() else ROOT
+# DBD snapshot folders: use the copies in this project folder when present.
+DBD_ROOT = APP if (APP / '2026-09-14').is_dir() else SOURCES
 ANALYTICS = DATA / 'analytics.sqlite3'   # built by pipeline/build_analytics.py
 IDENTITY = DATA / 'identity.sqlite3'     # built by pipeline/relink_identity.py (links added after the import)
 ENV_FILE = APP / '.env'

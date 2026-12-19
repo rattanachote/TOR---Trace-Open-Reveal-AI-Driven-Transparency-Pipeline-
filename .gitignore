@@ -5,6 +5,9 @@ logs/
 2026-09-14/
 2026-09-15/
 DBD_SNAPSHOTS.md
+# Local copies of the data (far too large for GitHub)
+output/
+Data.go.th/
 
 # Databases and dumps (the procurement database lives outside this folder and is far too large for GitHub)
 *.sqlite3

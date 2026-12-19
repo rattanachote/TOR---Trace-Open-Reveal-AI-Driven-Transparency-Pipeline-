@@ -2,7 +2,7 @@
 import json, re, sqlite3, time, zlib
 from collections import Counter
 from api.routes import get
-from config import ANALYTICS, DATA, ROOT
+from config import ANALYTICS, DATA, SOURCES
 from services import accounts, identity
 from services.procurement import db, bid_rows_of_cid
 from services.graphs import entity_graph
@@ -15,10 +15,16 @@ _as_of = {}
 def as_of():
  """When each source was collected: e-GP archive dates, DBD snapshot dates, analytics build time."""
  if not _as_of:
-  egp = sorted({time.strftime('%Y-%m-%d', time.localtime(f.stat().st_mtime)) for f in (ROOT/'Data.go.th').rglob('*.zip')})
+  egp = sorted({time.strftime('%Y-%m-%d', time.localtime(f.stat().st_mtime)) for f in (SOURCES/'Data.go.th').rglob('*.zip')})
   with db() as c: lo, hi = c.execute('SELECT MIN(substr(observed,1,10)),MAX(substr(observed,1,10)) FROM registry_observations').fetchone()
   _as_of.update(egp_files=egp, dbd_from=lo, dbd_to=hi)
  out = dict(_as_of)
+ if ANALYTICS.exists() and 'contract_total' not in _as_of:
+  try:
+   a = sqlite3.connect(f'file:{ANALYTICS.as_posix()}?mode=ro', uri=True)
+   amt, y0, y1 = a.execute('SELECT SUM(amount),MIN(year),MAX(year) FROM overview_year').fetchone(); a.close()
+   _as_of.update(contract_total=amt, year_from=y0, year_to=y1); out = dict(_as_of)
+  except sqlite3.Error: pass
  if ANALYTICS.exists():
   with sqlite3.connect(ANALYTICS.as_uri()+'?mode=ro', uri=True) as a: out['analytics_built'] = dict(a.execute('SELECT key,value FROM meta')).get('built_at')
  return out

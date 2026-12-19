@@ -376,7 +376,7 @@ function drawAxis() {
  const {x, y, k} = S.view, H = svg.clientHeight, W = svg.clientWidth;
  const ticks = b.years.map((yr, i) => `<text x="${(i * b.COL + b.COL / 2) * k + x}" y="${H - 34}" text-anchor="middle">ปีงบ ${yr}</text>`).join('');
  const bands = b.bandY.map((by, i) => `<text class="bandlbl" x="14" y="${(by + 18) * k + y}">${BAND_LABEL[i].toUpperCase()}</text>`).join('');
- AX.innerHTML = `<line x1="60" x2="${W - 90}" y1="${H - 50}" y2="${H - 50}"/><text x="${W / 2}" y="${H - 54}" text-anchor="middle" style="font-size:10px">ใหม่กว่า →</text>${ticks}${bands}`;
+ AX.innerHTML = `<line x1="60" x2="${W - 90}" y1="${H - 50}" y2="${H - 50}"/><text x="${W / 2}" y="${H - 54}" text-anchor="middle" style="font-size:var(--fs-caption)">ใหม่กว่า →</text>${ticks}${bands}`;
 }
 function setView(x, y, k) {
  S.view = {x, y, k}; VP.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${k.toFixed(4)})`);
@@ -671,6 +671,60 @@ function showHome() {
  S.publicMode = false; only('home'); document.body.dataset.mode = 'home'; document.body.dataset.panel = '';
  $('#home-login').textContent = S.user ? 'ออกจากระบบ' : 'เข้าสู่ระบบ';
  S.panel = 'home'; setNav(); history.replaceState(null, '', location.pathname); drawHomeBg();
+ setupReveal(true); startTypingDemo();
+}
+/* Typing demo in the hero search placeholder: static text, every 5s a round of 4 examples types in the part after "เช่น" is typed */
+const TY = {t: 0, run: 0};
+function startTypingDemo() {
+ const inp = $('#hero-q'); if (!inp) return;
+ clearTimeout(TY.t); const id = ++TY.run;
+ const full = 'ค้นหาข้อมูลที่เกี่ยวข้องกับการจัดซื้อจัดจ้าง เช่น ชื่อโครงการ บริษัท หน่วยงาน หรือนิติบุคคล...';
+ const fixed = 'ค้นหาข้อมูลที่เกี่ยวข้องกับการจัดซื้อจัดจ้าง เช่น ';
+ inp.placeholder = full;
+ if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+ const seg = s => 'Segmenter' in Intl ? [...new Intl.Segmenter('th', {granularity: 'grapheme'}).segment(s)].map(x => x.segment) : [...s];
+ const words = ['โครงการเช่ารถ', 'บริษัท ก่อสร้าง จำกัด', 'กรมทางหลวง', '0105500000000', 'ปวิตรปก', 'รถโดยสาร', 'โรงพยาบาล', '68099218030'].map(seg);
+ let w = 0;
+ const idle = () => { TY.t = setTimeout(play, 5000); };
+ const play = () => {
+  if (id !== TY.run) return;
+  if ($('#home').hidden || document.activeElement === inp || inp.value) return idle();
+  const round = [0, 1, 2, 3].map(i => words[(w + i) % words.length]); w = (w + 4) % words.length;
+  let k = 0, n = 0, del = false;
+  const step = () => {
+   if (id !== TY.run) return;
+   if (document.activeElement === inp || inp.value) { inp.placeholder = full; return idle(); }
+   const g = round[k];
+   inp.placeholder = fixed + g.slice(0, n).join('') + '\u258F';
+   let d = del ? 35 : 90 + Math.random() * 70;
+   if (!del && n === g.length) { del = true; d = 1200; }
+   else if (del && n === 0) {
+    if (++k === round.length) { inp.placeholder = full; return idle(); }
+    del = false; d = 350;
+   } else n += del ? -1 : 1;
+   TY.t = setTimeout(step, d);
+  };
+  step();
+ };
+ idle();
+}
+/* Pop-up on load/scroll for every home element except the navbar */
+const REVEAL_SEL = '.home-hero h1, .hero-sub, .hero-search, .hero-hint, .overview, .overview .hsec, .overview .kpi, .overview .stats-asof, .home-body > .hsec, .entry, .feature, .hrow, .home-table, .home-table tbody tr, .home-note, .home-foot';
+const RV = {io: null, mo: null};
+function setupReveal(reset) {
+ const home = $('#home'); if (!home) return;
+ const items = $$(REVEAL_SEL, home);
+ if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) { items.forEach(e => e.classList.add('in')); return; }
+ if (!RV.io) RV.io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); RV.io.unobserve(en.target); } }), {threshold: .1, rootMargin: '0px 0px -5% 0px'});
+ if (!RV.mo) { RV.mo = new MutationObserver(() => setupReveal(false)); RV.mo.observe(home, {childList: true, subtree: true}); }
+ for (const e of items) {
+  if (e.dataset.rv && !reset) continue;
+  if (reset && e.dataset.rv) { RV.io.unobserve(e); e.classList.remove('in'); }
+  const sibs = [...e.parentElement.children].filter(c => c.matches(REVEAL_SEL));
+  e.style.setProperty('--rd', Math.min(sibs.indexOf(e), 6) * 80 + 'ms');
+  e.dataset.rv = '1'; e.classList.add('reveal');
+  RV.io.observe(e);
+ }
 }
 function setNav() {
  $$('.rail [data-go], .rail [data-browse]').forEach(b => b.classList.toggle('active', !!(
@@ -732,7 +786,7 @@ function renderGraphPanel(P, busy) {
   <div class="p-scroll">
    ${S.publicMode ? publicCaseHTML() : ''}
    ${graphTab === 'flags' ? flagsHTML() : (graphTab === 'all' && S.flags.length ? `<div class="group-h">ข้อสังเกตที่ควรตรวจ <button class="linkish" data-tab="flags">ดูทั้งหมด ${S.flags.length}</button></div>${flagsHTML(2)}<div class="group-h">จุดในแผนผัง</div>` : '')}
-   ${graphTab === 'flags' ? '' : list.slice(0, 160).map(nodeCard).join('') + (list.length > 160 ? `<p class="muted" style="text-align:center;font-size:12px">แสดง 160 จาก ${list.length} จุด — เลือกแท็บประเภทเพื่อกรอง</p>` : '')}
+   ${graphTab === 'flags' ? '' : list.slice(0, 160).map(nodeCard).join('') + (list.length > 160 ? `<p class="muted" style="text-align:center;font-size:var(--fs-label)">แสดง 160 จาก ${list.length} จุด — เลือกแท็บประเภทเพื่อกรอง</p>` : '')}
    ${caveats.length ? `<div class="group-h">ขอบเขตและข้อจำกัด</div>${caveats.map(c => `<p class="caveat">${esc(c)}</p>`).join('')}` : ''}
   </div>`;
 }
@@ -788,11 +842,11 @@ async function peekRow(btn) {
 }
 function reviewHTML(e) {
  const k = edgeKey(e), rv = S.reviews[k], r = rv?.status;
- const when = rv ? `<span class="muted" style="font-size:11px">${rv.reviewer ? esc(rv.reviewer) + ' · ' : ''}${new Date(rv.at).toLocaleString('th-TH', {dateStyle: 'short', timeStyle: 'short'})}</span>` : '';
+ const when = rv ? `<span class="muted" style="font-size:var(--fs-caption)">${rv.reviewer ? esc(rv.reviewer) + ' · ' : ''}${new Date(rv.at).toLocaleString('th-TH', {dateStyle: 'short', timeStyle: 'short'})}</span>` : '';
  const note = rv?.note ? `<div class="rv-note-text">“${esc(rv.note)}”</div>` : '';
- if (!can('review.confirm') || S.publicMode) return `<div class="review-row"><span class="muted" style="font-size:11.5px">ตรวจทาน:</span>
+ if (!can('review.confirm') || S.publicMode) return `<div class="review-row"><span class="muted" style="font-size:var(--fs-label)">ตรวจทาน:</span>
   ${r ? `<span class="rv ${r} on">${icon(r === 'ok' ? 'i-check' : 'i-x')}${r === 'ok' ? 'ยืนยันแล้ว' : 'ปฏิเสธแล้ว'}</span>${when}` : `<span class="rv locked">${icon('i-lock')}รอผู้มีสิทธิ์ยืนยัน</span>`}</div>${note}`;
- return `<div class="review-row" data-ek="${esc(k)}"><span class="muted" style="font-size:11.5px">ตรวจทาน:</span>
+ return `<div class="review-row" data-ek="${esc(k)}"><span class="muted" style="font-size:var(--fs-label)">ตรวจทาน:</span>
   <button class="rv ok${r === 'ok' ? ' on' : ''}" data-rv="ok">${icon('i-check')}ถูกต้อง</button>
   <button class="rv no${r === 'no' ? ' on' : ''}" data-rv="no">${icon('i-x')}ไม่ถูกต้อง</button>${when}
   <input class="rv-note" maxlength="1000" placeholder="หมายเหตุ (ไม่บังคับ)" value="${esc(rv?.note || '')}" aria-label="หมายเหตุการตรวจทาน"></div>`;
@@ -1032,7 +1086,7 @@ function resultBlock(k, st, limit) {
  return `${items.map(it => itemCard(k, it)).join('')}
   ${st.loading ? `<div class="empty"><span class="spinner" style="display:inline-block"></span></div>` : ''}
   ${st.error ? `<div class="err">${esc(LIST_TITLE[k])}: ${esc(st.error)}</div>` : ''}
-  ${!st.loading && !st.error && !st.items.length ? `<p class="muted" style="font-size:12.5px;margin:2px">ไม่พบ${esc(LIST_TITLE[k])}ที่ตรงกับคำค้น</p>` : ''}
+  ${!st.loading && !st.error && !st.items.length ? `<p class="muted" style="font-size:var(--fs-label);margin:2px">ไม่พบ${esc(LIST_TITLE[k])}ที่ตรงกับคำค้น</p>` : ''}
   ${limit && st.items.length > limit ? `<button class="btn sm" data-kind="${k}">ดู${esc(LIST_TITLE[k])}ทั้งหมด ${st.items.length}${st.next ? '+' : ''}</button>` : ''}
   ${!limit && st.next && !st.loading ? `<button class="btn" data-more="${k}">โหลดเพิ่ม</button>` : ''}`;
 }
@@ -1179,19 +1233,27 @@ $('#dl-png').onclick = () => {
 
 /* ───────────── home ───────────── */
 const STARTERS = [
- {kind: 'project', key: '68099218030', label: 'เช่ารถโดยสารปรับอากาศพลังงานสะอาด (EV) ขสมก.', note: 'สัญญา 14,905 ล้านบาท · เริ่มจากโครงการ'},
- {kind: 'company', key: '0102504000650', label: 'เฉลิมศักดิ์ เทรดดิ้ง', note: 'ผู้ชนะ 200 ระเบียนสัญญา · เริ่มจากนิติบุคคล'},
- {kind: 'person', key: 'person:0a674d3adaa4988395d6a8299056e9c87d88b7a2c50ca724892331d927a66efd', label: 'นาย ยงยุทธ ปวิตรปก', note: 'ปรากฏในทะเบียน 5 นิติบุคคล · เริ่มจากบุคคล'},
- {kind: 'agency', key: '15031300003 - ที่ทำการปกครองอำเภอบ้านแพรก', label: 'ที่ทำการปกครองอำเภอบ้านแพรก', note: '212 ระเบียนต้นทาง · เริ่มจากหน่วยงาน'},
+ {kind: 'project', key: '68099218030', label: 'เช่ารถโดยสารปรับอากาศพลังงานสะอาด (EV) ขสมก.', sub: 'หน่วยงาน ขสมก.', company: '—', value: '14,905 ล้านบาท', status: 'e-GP', ev: 'ดูเอกสาร'},
+ {kind: 'company', key: '0102504000650', label: 'เฉลิมศักดิ์ เทรดดิ้ง', sub: 'ผู้ชนะ 200 ระเบียนสัญญา', company: 'เฉลิมศักดิ์ เทรดดิ้ง', value: '—', status: 'DBD', ev: 'ดูข้อมูล DBD'},
+ {kind: 'person', key: 'person:0a674d3adaa4988395d6a8299056e9c87d88b7a2c50ca724892331d927a66efd', label: 'นาย ยงยุทธ ปวิตรปก', sub: 'ปรากฏในทะเบียน 5 นิติบุคคล', company: '5 นิติบุคคล', value: '—', status: 'DBD', ev: 'ดูข้อมูล DBD'},
+ {kind: 'agency', key: '15031300003 - ที่ทำการปกครองอำเภอบ้านแพรก', label: 'ที่ทำการปกครองอำเภอบ้านแพรก', sub: '212 ระเบียนต้นทาง', company: '—', value: '—', status: 'e-GP', ev: 'ดูเส้นเชื่อม'},
 ];
 function renderHome() {
- const list = S.api ? STARTERS : SAMPLES.map(p => ({kind: 'project', key: p.id, label: p.contract?.['ชื่อโครงการจัดซื้อจัดจ้าง'] || p.short, note: baht(p.amount) + ' · ' + (p.companyName || '')}));
- $('#starters').innerHTML = `<table class="utable"><thead><tr><th>ประเภท</th><th>โครงการ / หน่วยงาน</th><th>รายละเอียด</th><th>หลักฐาน</th></tr></thead><tbody>` + list.map(s => `<tr data-open="${esc(s.kind + '|' + s.key)}" data-label="${esc(s.label)}" style="--tc:${T(KIND_TYPE[s.kind]).hex}">
-  <td><span class="tag"><i></i>${KIND_LABEL[s.kind]}</span></td><td><strong>${esc(cut(s.label, 90))}</strong></td><td class="muted">${esc(s.note)}</td><td><span class="linkish">ดูความสัมพันธ์</span></td></tr>`).join('') + `</tbody></table>`;
+ const list = S.api ? STARTERS : SAMPLES.map(p => ({kind: 'project', key: p.id, label: p.contract?.['ชื่อโครงการจัดซื้อจัดจ้าง'] || p.short, sub: p.agencyName ? 'หน่วยงาน ' + p.agencyName : 'ตัวอย่างออฟไลน์', company: p.companyName || '—', value: baht(p.amount), status: 'e-GP', ev: 'ดูเส้นเชื่อม'}));
+ const STAT = {'e-GP': 'ข้อมูลเปิด e-GP', 'DBD': 'ทะเบียน DBD'};
+ $('#starters').innerHTML = `<table class="utable"><thead><tr><th>ประเภทที่น่าสนใจ</th><th>โครงการ / หน่วยงาน</th><th>บริษัทที่เกี่ยวข้อง</th><th>มูลค่า</th><th>สถานะข้อมูล</th><th>หลักฐาน</th></tr></thead><tbody>` + list.map(s => `<tr data-open="${esc(s.kind + '|' + s.key)}" data-label="${esc(s.label)}" style="--tc:${T(KIND_TYPE[s.kind]).hex}">
+  <td><span class="tag">${KIND_LABEL[s.kind]}</span></td><td><strong>${esc(cut(s.label, 90))}</strong><small>${esc(s.sub)}</small></td><td>${esc(s.company)}</td><td class="val">${esc(s.value)}</td><td><span class="stat-badge">✓ ${STAT[s.status]}</span></td><td><span class="linkish">${esc(s.ev)}</span></td></tr>`).join('') + `</tbody></table>`;
  const st = S.stats;
- const stats = st ? [[st.contracts, 'ระเบียนสัญญา e-GP'], [st.bids, 'ระเบียนผู้เสนอราคา'], [st.companies, 'นิติบุคคลในทะเบียน DBD'], [st.registry_roles, 'ผู้เกี่ยวข้องตามทะเบียน'], [st.companies_with_contracts, 'นิติบุคคลที่จับคู่กับสัญญา']]
-  : [[SAMPLES.length, 'โครงการตัวอย่าง (โหมดออฟไลน์)']];
- $('#stats').innerHTML = stats.map(([v, l]) => `<div class="kpi"><span>${l}</span><b>${fmt(v)}</b></div>`).join('') + (S.asOf ? `<p class="stats-asof">${esc(asOfText())}</p>` : '');
+ const ao = S.asOf || {}, yrs = ao.year_from ? `ปี ${ao.year_from}–${ao.year_to}` : '';
+ const bigBaht = v => { const n = v == null ? null : num(v); if (n == null) return '—'; if (n >= 1e12) return (n / 1e12).toLocaleString('th-TH', {maximumFractionDigits: 2}) + '<em> ล้านล้านบาท</em>'; if (n >= 1e9) return (n / 1e9).toLocaleString('th-TH', {maximumFractionDigits: 2}) + '<em> พันล้านบาท</em>'; return esc(baht(n)); };
+ const stats = st ? [
+   ['โครงการในระบบ', fmt(st.projects), `จากสัญญา ${fmt(st.contracts)} รายการ${yrs ? ' · ' + yrs : ''}`],
+   ['มูลค่าสัญญารวม', bigBaht(ao.contract_total), ao.contract_total != null ? `${fmt(Math.round(ao.contract_total))} บาท` : 'กำลังโหลด…'],
+   ['บริษัทที่พบ', fmt(st.companies), `ทะเบียน DBD · ${fmt(st.companies_with_contracts)} รายมีสัญญา`],
+   ['ผู้เสนอราคาที่พบ', fmt(st.bids), `ระเบียนผู้เสนอราคา · ${fmt(st.projects_with_bid_data)} โครงการมีข้อมูล`]]
+  : [['โครงการตัวอย่าง', fmt(SAMPLES.length), 'โหมดออฟไลน์ (ไม่มีเซิร์ฟเวอร์)']];
+ if (st && S.api && ao.contract_total == null && !S.totalAsked) { S.totalAsked = true; api('/api/dashboard/overview', {}, 20000).then(o => { const ys = o.years || []; if (ys.length) { S.asOf = {...(S.asOf || {}), contract_total: ys.reduce((a, y) => a + (+y.amount || 0), 0), year_from: ys[0].year, year_to: ys.at(-1).year}; renderHome(); } }).catch(() => {}); }
+ $('#stats').innerHTML = stats.map(([l, v, d]) => `<div class="kpi"><span>${l}</span><b>${v}</b><small>${esc(d)}</small></div>`).join('') + (S.asOf ? `<p class="stats-asof">${esc(asOfText())}</p>` : '');
  if (st) $('#rail-data').textContent = `สัญญา ${fmt(st.contracts)} ระเบียน · ทะเบียน DBD ก.ย. 2569`;
 }
 $('#starters').addEventListener('click', ev => { const b = ev.target.closest('[data-open]'); if (!b) return; const [k, ...r] = b.dataset.open.split('|'); openGraph(k, r.join('|'), {label: b.dataset.label}); });
@@ -1203,14 +1265,57 @@ function routeQuery(q) {
  if (/^\d{13}$/.test(q) && S.api) return openGraph('company', q);
  goSearch(q);
 }
+// Hero background: a drifting network graph on the left, floating documents on the right (colours from theme tokens).
+const HB = {raf: 0, nodes: [], docs: [], W: 0, H: 0};
 function drawHomeBg() {
- const c = $('#home-bg'); if (!c || $('#home').hidden) return;
- const W = c.clientWidth, H = c.clientHeight, d = devicePixelRatio || 1; c.width = W * d; c.height = H * d;
- const x = c.getContext('2d'); x.scale(d, d); x.clearRect(0, 0, W, H);
- const pts = Array.from({length: 26}, (_, i) => { const side = i % 2 ? 1 : 0; return {x: side ? W - hash('x' + i) * W * .2 - 20 : hash('x' + i) * W * .2 + 20, y: 40 + hash('y' + i) * (H - 60), r: 2.5 + hash('r' + i) * 5}; });
- x.strokeStyle = 'rgba(70,90,130,.18)'; x.lineWidth = 1;
- pts.forEach((p, i) => { const q = pts[(i + 2) % pts.length]; if (Math.hypot(p.x - q.x, p.y - q.y) < W * .25) { x.beginPath(); x.moveTo(p.x, p.y); x.quadraticCurveTo((p.x + q.x) / 2 + 30, (p.y + q.y) / 2 - 20, q.x, q.y); x.stroke(); } });
- pts.forEach(p => { x.beginPath(); x.arc(p.x, p.y, p.r, 0, 7); x.fillStyle = 'rgba(80,95,125,.22)'; x.fill(); });
+ const c = $('#hero-bg');
+ if (!c || $('#home').hidden) { cancelAnimationFrame(HB.raf); HB.raf = 0; return; }
+ const W = c.clientWidth, H = c.clientHeight, d = Math.min(devicePixelRatio || 1, 2); if (!W || !H) return;
+ c.width = W * d; c.height = H * d; HB.W = W; HB.H = H;
+ const zone = Math.min(W * .27, 360), narrow = W < 900;
+ const fr = v => v - Math.floor(v);  // golden-ratio steps spread the points evenly
+ HB.nodes = Array.from({length: narrow ? 0 : 24}, (_, i) => ({
+  bx: W * .02 + fr(i * .618034 + .13) * Math.min(W * .17, 270), by: H * .13 + fr(i * .7548777 + .41) * H * .72, r: 2.5 + fr(i * .5698403) * 4.5,
+  ph: fr(i * .3247) * 6.28, sp: .35 + fr(i * .2115) * .5, am: 8 + fr(i * .4391) * 14, ring: i % 6 === 0}));
+ const dw = Math.min(zone * .3, 108), dh = dw * 1.28, gap = dw * .3, x0 = W - W * .03 - (dw * 2 + gap);
+ HB.docs = narrow ? [] : [[0, .2, -7], [1, .31, 5], [0, .5, 4], [1, .62, -5]].map(([col, fy, rot], i) => ({
+  x: x0 + col * (dw + gap), y: H * fy, w: dw, h: dh, rot: rot * Math.PI / 180, ph: i * 1.7, sp: .3 + i * .07}));
+ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const x = c.getContext('2d'), SKY = '156,195,255', WHITE = '255,255,255';
+ const pos = (n, t) => [n.bx + Math.sin(t * n.sp + n.ph) * n.am, n.by + Math.cos(t * n.sp * .8 + n.ph) * n.am * .8];
+ const frame = ms => {
+  if ($('#home').hidden) { HB.raf = 0; return; }
+  const t = reduce ? 4 : ms / 1000;
+  x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, W, H);
+  const P = HB.nodes.map(n => pos(n, t));
+  // links + travelling pulses along them
+  x.lineWidth = 1;
+  P.forEach((p, i) => { for (let j = i + 1; j < P.length; j++) {
+   const q = P[j], dist = Math.hypot(p[0] - q[0], p[1] - q[1]); if (dist > 118) continue;
+   x.strokeStyle = `rgba(${SKY},${.34 * (1 - dist / 118)})`; x.beginPath(); x.moveTo(p[0], p[1]); x.lineTo(q[0], q[1]); x.stroke();
+   if ((i * 7 + j) % 4 === 0) { const u = (t * .22 + hash('pu' + i + j)) % 1; x.fillStyle = `rgba(${WHITE},.85)`; x.beginPath(); x.arc(p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, 1.8, 0, 7); x.fill(); }
+  } });
+  HB.nodes.forEach((n, i) => {
+   const [px, py] = P[i], glow = .5 + .5 * Math.sin(t * 1.3 + n.ph);
+   x.beginPath(); x.arc(px, py, n.r, 0, 7);
+   if (n.ring) { x.strokeStyle = `rgba(${WHITE},.8)`; x.lineWidth = 1.6; x.stroke(); }
+   else { x.fillStyle = `rgba(${SKY},${.45 + .35 * glow})`; x.fill(); }
+  });
+  // documents: rounded sheet, title bar, text lines, stamp
+  HB.docs.forEach(o => {
+   const by = Math.sin(t * o.sp + o.ph) * 9; x.save(); x.translate(o.x + o.w / 2, o.y + by + o.h / 2); x.rotate(o.rot + Math.sin(t * o.sp * .7 + o.ph) * .03);
+   x.fillStyle = `rgba(${WHITE},.09)`; x.strokeStyle = `rgba(${WHITE},.42)`; x.lineWidth = 1.2;
+   x.beginPath(); x.roundRect(-o.w / 2, -o.h / 2, o.w, o.h, 8); x.fill(); x.stroke();
+   x.fillStyle = `rgba(${SKY},.55)`; x.beginPath(); x.roundRect(-o.w / 2 + 12, -o.h / 2 + 12, o.w * .46, 7, 3); x.fill();
+   x.fillStyle = `rgba(${WHITE},.3)`;
+   for (let k = 0; k < 6; k++) { x.beginPath(); x.roundRect(-o.w / 2 + 12, -o.h / 2 + 32 + k * 13, (o.w - 24) * (k % 3 === 2 ? .6 : 1), 4, 2); x.fill(); }
+   x.strokeStyle = `rgba(${SKY},.7)`; x.lineWidth = 1.5; x.beginPath(); x.arc(o.w / 2 - 22, o.h / 2 - 22, 9, 0, 7); x.stroke();
+   x.beginPath(); x.moveTo(o.w / 2 - 26, o.h / 2 - 22); x.lineTo(o.w / 2 - 22, o.h / 2 - 18); x.lineTo(o.w / 2 - 16, o.h / 2 - 27); x.stroke();
+   x.restore();
+  });
+  HB.raf = reduce ? 0 : requestAnimationFrame(frame);
+ };
+ cancelAnimationFrame(HB.raf); HB.raf = requestAnimationFrame(frame);
 }
 
 /* ───────────── rail, keys, hash ───────────── */
@@ -1329,12 +1434,12 @@ const indCache = new Map();
 async function fillIndicators(P) {
  const slot = P.querySelector('.ind-slot'); if (!slot) return;
  const {kind, key} = slot.dataset, ck = kind + '|' + key;
- slot.innerHTML = '<div class="sec-h">ตัวชี้วัดทั้งชุดข้อมูล</div><p class="muted" style="font-size:12px">กำลังโหลด…</p>';
+ slot.innerHTML = '<div class="sec-h">ตัวชี้วัดทั้งชุดข้อมูล</div><p class="muted" style="font-size:var(--fs-label)">กำลังโหลด…</p>';
  try {
   if (!indCache.has(ck)) indCache.set(ck, await api('/api/dashboard/' + kind, kind === 'agency' ? {name: key} : {cid: key}));
   if (!slot.isConnected) return;
   slot.innerHTML = '<div class="sec-h">ตัวชี้วัดทั้งชุดข้อมูล <button class="linkish" data-act="ind-open" data-kind="' + kind + '" data-key="' + esc(key) + '">ดูโปรไฟล์เต็ม</button></div>' + profileSummary(kind, indCache.get(ck));
- } catch (e) { slot.innerHTML = `<div class="sec-h">ตัวชี้วัดทั้งชุดข้อมูล</div><p class="muted" style="font-size:12px">${esc(e.message)}</p>`; }
+ } catch (e) { slot.innerHTML = `<div class="sec-h">ตัวชี้วัดทั้งชุดข้อมูล</div><p class="muted" style="font-size:var(--fs-label)">${esc(e.message)}</p>`; }
 }
 function rankPill(p) {
  if (p == null) return '';
@@ -1429,7 +1534,7 @@ function caseCard(c) {
 function correctionCard(k) {
  return `<article class="card"><div class="card-meta"><span class="idpill mid">คำขอแก้ไข #${k.id}</span><span>${thaiDate(k.created_at)}</span>${k.case_slug ? `<a class="linkish" href="#case=${esc(k.case_slug)}">เรื่อง ${esc(k.case_slug)}</a>` : ''}</div>
   ${k.item ? `<h3>${esc(k.item)}</h3>` : ''}<p class="sub">${esc(k.message)}</p>
-  <p class="muted" style="font-size:12px">ผู้แจ้ง: ${esc(k.name)} · ${esc(k.contact)}</p>
+  <p class="muted" style="font-size:var(--fs-label)">ผู้แจ้ง: ${esc(k.name)} · ${esc(k.contact)}</p>
   <form class="inline-note" data-correction="${k.id}"><input name="resolution" required maxlength="2000" placeholder="ผลการดำเนินการ เช่น แก้ไขแล้ว / ข้อมูลถูกต้องตามต้นทาง">
    <button class="btn sm primary" name="status" value="resolved">ดำเนินการแล้ว</button><button class="btn sm" name="status" value="rejected">ไม่แก้ไข</button></form></article>`;
 }

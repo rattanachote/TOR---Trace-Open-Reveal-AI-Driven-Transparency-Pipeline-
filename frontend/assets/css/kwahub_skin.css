@@ -5,15 +5,22 @@
    radii, where no confirmed token exists.
    ========================================================= */
 :root{
-  /* Enlarged type scale (overrides theme sizes; theme file untouched) */
-  --type-caption:.8125rem;  /* 13px */
-  --type-label:  .875rem;   /* 14px */
-  --type-copy:   .9375rem;  /* 15px */
-  --type-control:1rem;      /* 16px */
-  --type-body:   1.0625rem; /* 17px */
-  --type-title:  1.25rem;   /* 20px */
-  --type-dialog: 1.75rem;   /* 28px */
-  --type-display:2.75rem;   /* 44px */
+  /* Type scale (rem; html stays 16px). Use only these. --type-* are aliases kept for the theme file. */
+  --fs-caption: 0.6875rem;  /* 11px  footnotes, chart axis labels */
+  --fs-label:   0.75rem;    /* 12px  chips, badges, table headers, legend */
+  --fs-copy:    0.8125rem;  /* 13px  secondary text, metadata, table cells */
+  --fs-control: 0.875rem;   /* 14px  buttons, nav, inputs, tabs */
+  --fs-body:    0.9375rem;  /* 15px  main content */
+  --fs-title:   1.125rem;   /* 18px  card titles, H3 */
+  --fs-h2:      1.75rem;    /* 28px  section headings */
+  --fs-dialog:  1.5rem;     /* 24px  dialog heads, page H1 */
+  --fs-display: 2.375rem;   /* 38px  hero H1 only */
+  --fs-stat:    1.75rem;    /* 28px  big numbers in stat cards */
+  --lh-tight: 1.25;  /* display, h1, h2, stat numbers */
+  --lh-snug:  1.4;   /* titles, buttons, labels */
+  --lh-body:  1.6;   /* body, copy (Thai needs more line height) */
+  --type-caption:var(--fs-caption);--type-label:var(--fs-label);--type-copy:var(--fs-copy);--type-control:var(--fs-control);
+  --type-body:var(--fs-body);--type-title:var(--fs-title);--type-dialog:var(--fs-dialog);--type-display:var(--fs-display);
   /* TOR variable names -> KwaHub tokens */
   --bg:var(--surface-muted); --surface-2:var(--surface-muted); --tint:var(--accent-soft);
   --line:var(--border); --line-2:var(--border-strong);
@@ -29,7 +36,9 @@
   --shadow:0 10px 30px color-mix(in srgb,var(--trust-navy) 8%,transparent);
   --shadow-float:0 20px 50px color-mix(in srgb,var(--trust-navy) 18%,transparent);
 }
-body{font-weight:var(--weight-regular)}
+html{font-size:16px}
+body{font-size:var(--fs-body);line-height:var(--lh-body);font-weight:var(--weight-regular)}
+@media (max-width:640px){:root{--fs-display:1.75rem;--fs-dialog:1.25rem;--fs-h2:1.125rem}}
 h1,h2,h3,.brand-text,.tile b{font-family:var(--font-display)!important;letter-spacing:0}
 :focus-visible{outline-color:var(--trust-blue)}
 .eyebrow{color:var(--text-faint)}
