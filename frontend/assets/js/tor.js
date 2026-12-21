@@ -1177,10 +1177,11 @@ const N_PRE = [['1–10 ฉบับ', '1', '10'], ['11–50', '11', '50'], ['51
 const rng = (lo, hi, div, unit) => { const f = v => (+v / div).toLocaleString('th-TH', {maximumFractionDigits: 2}); return lo && hi ? `${f(lo)}–${f(hi)} ${unit}` : lo ? `${f(lo)} ${unit} ขึ้นไป` : `ไม่เกิน ${f(hi)} ${unit}`; };
 function filterHTML(s, years) {
  const d = {province: s.province, minAmt: s.minAmt, maxAmt: s.maxAmt, minN: s.minN, maxN: s.maxN, year: s.year, withContracts: s.withContracts, ...s.draft};
+// white custom dropdown, same look as the province combobox: visible readonly input + hidden value + list
+ const ddHTML = (name, opts, cur, aria) => `<div class="rs-fsel rs-dd"><input readonly role="combobox" aria-expanded="false" aria-label="${aria}" value="${esc((opts.find(o => o[0] === cur) || opts[0])[1])}"><input type="hidden" name="${name}" value="${esc(cur)}">${icon('i-chev')}<ul class="rs-pop" role="listbox" hidden>${opts.map(([v, l]) => `<li role="option" data-v="${esc(v)}"${v === cur ? ' class="on"' : ''}>${l}</li>`).join('')}</ul></div>`;
  const rangeSel = (key, pre, lo, hi, all, mn, mx, p1, p2) => {
   const i = pre.findIndex(([, a, b]) => a === lo && b === hi), cur = lo || hi ? (i >= 0 ? String(i) : 'custom') : '';
-  const opt = (v, l) => `<option value="${v}"${cur === v ? ' selected' : ''}>${l}</option>`;
-  return `<div class="rs-fsel"><select name="${key}" aria-label="${all}">${opt('', all)}${pre.map(([l], j) => opt(String(j), l)).join('')}${opt('custom', 'กำหนดเอง…')}</select>${icon('i-chev')}</div>
+  return `${ddHTML(key, [['', all], ...pre.map(([l], j) => [String(j), l]), ['custom', 'กำหนดเอง…']], cur, all)}
     <div class="rs-range"${cur === 'custom' ? '' : ' hidden'}><input name="${mn}" inputmode="numeric" placeholder="${p1}" value="${esc(lo)}" aria-label="${p1}"><i>–</i><input name="${mx}" inputmode="numeric" placeholder="${p2}" value="${esc(hi)}" aria-label="${p2}"></div>`;
  };
  const act = [];
@@ -1201,7 +1202,7 @@ function filterHTML(s, years) {
    <section class="rs-fs"><h3>จำนวนสัญญา ${co}</h3>
     ${rangeSel('n', N_PRE, d.minN, d.maxN, 'ทุกจำนวน', 'min_n', 'max_n', 'ต่ำสุด', 'สูงสุด')}</section>
    <section class="rs-fs"><h3>ปีของโครงการ</h3>
-    <div class="rs-fsel"><select name="year" aria-label="ปีของโครงการ">${years.map(y => `<option value="${y}"${d.year === y ? ' selected' : ''}>${y || 'ทุกปี'}</option>`).join('')}</select>${icon('i-chev')}</div></section>
+    ${ddHTML('year', years.map(y => [y, y || 'ทุกปี']), d.year, 'ปีของโครงการ')}</section>
    <label class="rs-switch"><input type="checkbox" name="wc" ${d.withContracts ? 'checked' : ''}><span class="rs-sw"></span>เฉพาะนิติบุคคลที่มีสัญญา</label>
    ${advOn(s) ? '<p class="rs-fnote">ตัวกรองจังหวัด มูลค่า และจำนวนสัญญา ใช้กับบริษัทและหน่วยงานเท่านั้น จึงซ่อนโครงการและบุคคลไว้ชั่วคราว</p>' : ''}
    <div class="rs-fgo"><button type="submit" class="btn primary">${icon('i-search')}ค้นหาด้วยตัวกรอง</button></div>
@@ -1316,7 +1317,7 @@ $('#search-page').addEventListener('change', ev => { if (ev.target.matches('[dat
 $('#search-page').addEventListener('submit', ev => { const f = ev.target.closest('#rs-form'); if (f) { ev.preventDefault(); applyFilter({...readFilterForm(f), province: matchProvince(readFilterForm(f).province)}); } });
 const draftEv = ev => {
  const f = ev.target.closest('#rs-form'); if (!f) return;
- if (ev.type === 'change' && ev.target.matches('select[name=amt],select[name=n]')) {
+ if (ev.type === 'change' && ev.target.matches('input[name=amt],input[name=n]')) {
   const a = ev.target.name === 'amt', v = ev.target.value, pre = a ? AMT_PRE : N_PRE, [lo, hi] = pre[v] ? [pre[v][1], pre[v][2]] : ['', ''];
   const box = ev.target.closest('section').querySelector('.rs-range'); box.hidden = v !== 'custom';
   if (v !== 'custom') { const [i1, i2] = box.querySelectorAll('input'); i1.value = lo; i2.value = hi; }
@@ -1335,7 +1336,22 @@ function provPop(inp, all) {
  ul.hidden = false; inp.setAttribute('aria-expanded', 'true');
 }
 const provClose = inp => { inp.parentNode.querySelector('.rs-pop').hidden = true; inp.setAttribute('aria-expanded', 'false'); };
-const provIn = ev => ev.target.matches?.('.rs-fsel input') ? ev.target : null;
+const provIn = ev => ev.target.matches?.('.rs-fsel input[name=province]') ? ev.target : null;
+/* generic dropdowns (.rs-dd) */
+const ddIn = ev => ev.target.matches?.('.rs-dd input[readonly]') ? ev.target : null;
+const ddOpen = (i, on) => { const ul = i.parentNode.querySelector('.rs-pop'); ul.hidden = !on; i.setAttribute('aria-expanded', on); };
+const ddPick = li => { const w = li.closest('.rs-dd'), h = w.querySelector('input[type=hidden]'); h.value = li.dataset.v; w.querySelector('input[readonly]').value = li.textContent; w.querySelectorAll('li').forEach(x => x.classList.toggle('on', x === li)); ddOpen(w.querySelector('input[readonly]'), false); h.dispatchEvent(new Event('change', {bubbles: true})); };
+$('#search-page').addEventListener('focusin', ev => { const i = ddIn(ev); if (i) ddOpen(i, true); });
+$('#search-page').addEventListener('click', ev => { const i = ddIn(ev); if (i) ddOpen(i, i.parentNode.querySelector('.rs-pop').hidden); });
+$('#search-page').addEventListener('focusout', ev => { const i = ddIn(ev); if (i) ddOpen(i, false); });
+$('#search-page').addEventListener('mousedown', ev => { const li = ev.target.closest('.rs-dd li[data-v]'); if (li) { ev.preventDefault(); ddPick(li); } });
+$('#search-page').addEventListener('keydown', ev => {
+ const i = ddIn(ev); if (!i) return;
+ const ul = i.parentNode.querySelector('.rs-pop'), items = [...ul.querySelectorAll('li')], cur = items.findIndex(x => x.classList.contains('on'));
+ if (ev.key === 'Escape') { ddOpen(i, false); return; }
+ if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); if (ul.hidden) { ddOpen(i, true); return; } const n = items[(cur + (ev.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]; items.forEach(x => x.classList.remove('on')); n.classList.add('on'); n.scrollIntoView({block: 'nearest'}); }
+ else if (ev.key === 'Enter' && !ul.hidden && cur >= 0) { ev.preventDefault(); ddPick(items[cur]); }
+});
 $('#search-page').addEventListener('focusin', ev => { const i = provIn(ev); if (i) provPop(i, true); });
 $('#search-page').addEventListener('click', ev => { const i = provIn(ev); if (i && i.parentNode.querySelector('.rs-pop').hidden) provPop(i, true); });
 $('#search-page').addEventListener('input', ev => { const i = provIn(ev); if (i) provPop(i, false); });
