@@ -1066,7 +1066,7 @@ function goSearch(q = '') {
  only('search-page'); document.body.dataset.mode = 'explore'; S.panel = 'results'; setNav();
  if (!S.search) S.search = newSearch();
  renderResults();
- if (q || !S.search.started) runSearch(q); else setTimeout(() => $('#nav-q')?.focus(), 30);
+ if (q || !S.search.started) runSearch(q); else setTimeout(() => $('#rs-q')?.focus(), 30);
 }
 let searchSeq = 0;
 async function runSearch(q) {
@@ -1140,14 +1140,13 @@ const KCOL = {projects: 'orange', companies: 'blue', people: 'green', agencies: 
 const kcol = k => `--tb:var(--m-tile-${KCOL[k]}-bg);--tc:var(--m-tile-${KCOL[k]}-ink)`;
 const KLAB = {projects: 'โครงการ', companies: 'บริษัท', people: 'บุคคล', agencies: 'หน่วยงาน'};
 function resultCard(r, s, best) {
- const meta = [...r.meta.filter(Boolean), ...r.nums.map(([v, l]) => v + ' ' + l)];
+ const [lead, ...restN] = r.nums, meta = [...r.meta.filter(Boolean), ...restN.map(([v, l]) => v + ' ' + l)];
  return `<article class="rc${best ? ' best' : ''}${s.sel === r.key ? ' sel' : ''}" data-sel="${esc(r.key)}" data-sk="${r.k}" tabindex="0" style="${kcol(r.k)}">
-  <span class="rc-ico">${icon(SEARCH_ICON[r.k])}</span>
   <div class="rc-main">
-   <div class="rc-top"><span class="rc-pill"><i></i>${KLAB[r.k]}</span>${best ? '<span class="rc-match">ตรงกับคำค้น</span>' : ''}</div>
-   <h3>${esc(cut(r.title, 120))}</h3>
+   <h3>${esc(cut(r.title, 120))}${best ? '<span class="rc-match">ตรงคำค้น</span>' : ''}</h3>
    ${meta.length ? `<p class="rc-meta">${meta.map(m => `<span>${esc(cut(m, 70))}</span>`).join('')}</p>` : ''}
   </div>
+  ${lead ? `<div class="rc-num${/^0( |$)/.test(lead[0]) ? ' zero' : ''}"><b>${esc(lead[0])}</b><small>${esc(lead[1])}</small></div>` : ''}
   <button type="button" class="rc-open" data-open="${esc(r.key)}" data-label="${esc(r.title)}" title="${OPEN_LABEL[r.k]}" aria-label="${OPEN_LABEL[r.k]} ${esc(cut(r.title, 60))}">${icon('i-chev')}</button>
  </article>`;
 }
@@ -1161,7 +1160,7 @@ function resultsBody(s) {
   const st = s.res[k], rows = all ? lists[k].slice(0, 5) : lists[k];
   if (all && !rows.length && !st.loading && !st.error) continue;
   const known = s.counts?.[k] != null, n = st.loading ? '…' : fmt(known ? s.counts[k] : st.items.length);
-  html += `<section class="rs-grp${s.closed.has(k) ? ' closed' : ''}" data-grp="${k}"><button type="button" class="rs-gh" data-fold="${k}" style="${kcol(k)}" aria-expanded="${!s.closed.has(k)}"><span>${KLAB[k]}</span><b>${n}</b>${icon('i-chev')}</button><div class="rs-gb">`;
+  html += `<section class="rs-grp${s.closed.has(k) ? ' closed' : ''}" data-grp="${k}"><button type="button" class="rs-gh" data-fold="${k}" style="${kcol(k)}" aria-expanded="${!s.closed.has(k)}"><i class="rs-dot"></i><span>${KLAB[k]}</span><b>${n}</b>${icon('i-chev')}</button><div class="rs-gb">`;
   html += rows.map(r => resultCard(r, s, bestRow && r.key === bestRow.key)).join('');
   if (st.loading) html += '<div class="empty"><span class="spinner" style="display:inline-block"></span></div>';
   if (st.error) html += `<div class="err">${esc(LIST_TITLE[k])}: ${esc(st.error)}</div>`;
@@ -1233,16 +1232,18 @@ function renderResults() {
  const shownKinds = SEARCH_KINDS.filter(k => s.types.has(k) && !s.res[k]?.skipped);
  const isEmpty = s.started && shownKinds.length > 0 && shownKinds.every(k => { const r = s.res[k]; return r && !r.loading && !r.items.length; });
  const errs = shownKinds.filter(k => s.res[k]?.error).map(k => `<div class="err">${esc(LIST_TITLE[k])}: ${esc(s.res[k].error)}</div>`).join('');
+ const sbox = `<form class="rs-search" id="rs-search" role="search">${icon('i-search')}<input id="rs-q" autocomplete="off" value="${esc(s.q || '')}" placeholder="ชื่อโครงการ บริษัท หน่วยงาน หรือเลข 13 หลัก" aria-label="ค้นหา"><button type="submit" class="btn primary">ค้นหา</button></form>`;
  const emptyHTML = `<div class="rs-nodata"><span class="rc-ico">${icon('i-search')}</span><strong>ไม่พบข้อมูลที่ตรงกับเงื่อนไข</strong><p>${s.q ? `ไม่พบผลของ “${esc(cut(s.q, 40))}”${advOn(s) || s.year || s.withContracts ? ' ภายใต้ตัวกรองที่เลือก' : ''}` : 'ไม่มีรายการภายใต้ตัวกรองที่เลือก'}</p><ul><li>ตรวจตัวสะกดหรือลองใช้คำที่สั้นลง</li><li>ค้นด้วยเลขนิติบุคคล 13 หลักหรือรหัสโครงการ 11 หลัก</li>${advOn(s) || s.year || s.withContracts ? '<li>ลดหรือเอาตัวกรองบางตัวออก</li>' : ''}</ul><div class="rs-nact">${advOn(s) || s.year || s.withContracts ? '<button type="button" class="btn" data-reset>ล้างตัวกรอง</button>' : ''}${s.types.size < SEARCH_KINDS.length ? '<button type="button" class="btn" data-types="all">ดูทุกประเภท</button>' : ''}</div></div>`;
  P.innerHTML = `
   <div class="rs-tabs"><div class="rs-wrap rs-tablist" role="tablist" aria-label="ประเภทผลลัพธ์">
    <button type="button" role="tab" class="rs-tab" data-types="all" aria-selected="${active === 'all'}" style="--tb:var(--surface-muted);--tc:var(--trust-navy)">${icon('i-grid')}ทั้งหมด</button>
    ${SEARCH_ORDER.map(k => `<button type="button" role="tab" class="rs-tab" data-types="${k}" aria-selected="${active === k}" ${s.res[k]?.skipped ? 'disabled' : ''} style="${kcol(k)}">${icon(SEARCH_ICON[k])}${KLAB[k]}</button>`).join('')}
   </div></div>
-  ${!s.started ? `<div class="rs-wrap"><div class="rs-empty"><span class="rc-ico">${icon('i-search')}</span><h1>ค้นหาข้อมูลทั้งหมด</h1><p>พิมพ์ชื่อโครงการ บริษัท บุคคล หน่วยงาน หรือรหัสในช่องค้นหาด้านบน แล้วกด Enter</p><p class="muted">รหัสโครงการ 11 หลักและเลขนิติบุคคล 13 หลักค้นได้เร็วที่สุด</p></div></div>` : `
+  ${!s.started ? `<div class="rs-wrap"><div class="rs-empty"><span class="rc-ico">${icon('i-search')}</span><h1>ค้นหาข้อมูลทั้งหมด</h1><p>พิมพ์ชื่อโครงการ บริษัท บุคคล หน่วยงาน หรือรหัส แล้วกด Enter</p>${sbox}<p class="muted">รหัสโครงการ 11 หลักและเลขนิติบุคคล 13 หลักค้นได้เร็วที่สุด</p></div></div>` : `
   <div class="rs-wrap rs-grid">
    ${filterHTML(s, years)}
    <section class="rs-list" aria-label="รายการผลการค้นหา">
+    ${sbox}
     <div class="rs-lh">
      <span class="rs-count">ทั้งหมด <b>${loadingAny ? '…' : shownTotal}</b> รายการ</span>
      <label class="rs-sort">เรียงตาม
@@ -1252,9 +1253,12 @@ function renderResults() {
     <div class="rs-scroll">${isEmpty ? emptyHTML + errs : html}${!S.api ? '<p class="caveat">โหมดตัวอย่างค้นได้เฉพาะ 5 โครงการตัวอย่าง</p>' : '<p class="caveat">โครงการแบ่งตามระเบียนต้นทาง โครงการที่มีหลายสัญญาอาจซ้ำ ผู้เสนอราคาที่เชื่อมด้วยชื่ออย่างเดียวยังต้องยืนยัน</p>'}</div>
    </section>
    <aside class="rs-side" aria-label="สรุปและรายการที่เลือก">
+    <div class="rs-sum" ${s.q ? 'hidden' : ''}>
     <h1>สรุปผลการค้นหา</h1>
-    <p class="rs-sub">${s.q ? `คำค้น “${esc(cut(s.q, 60))}”` : 'แสดงรายการทั้งหมด พิมพ์ในช่องค้นหาด้านบนเพื่อกรอง'} · กดรายการทางซ้ายเพื่อดูรายละเอียด</p>
-    <div class="rs-kpis">${SEARCH_ORDER.map(k => `<button type="button" class="rs-kpi" data-types="${k}" style="${kcol(k)}" ${s.res[k]?.skipped ? 'disabled' : ''}><span class="rs-kico">${icon(SEARCH_ICON[k])}</span><small>${KLAB[k]}${more(k) && !s.res[k]?.loading ? ' · นับจากที่โหลดแล้ว' : ''}</small><b>${cnt(k)}</b><i class="rs-bar"><u style="width:${bw(k)}%"></u></i></button>`).join('')}</div>
+    <p class="rs-sub">${s.q ? `คำค้น “${esc(cut(s.q, 60))}”` : 'จำนวนระเบียนทั้งหมดในฐานข้อมูล'}</p>
+    <div class="rs-kpis">${SEARCH_ORDER.map(k => `<button type="button" class="rs-kpi" data-types="${k}" style="${kcol(k)}" ${s.res[k]?.skipped ? 'disabled' : ''}><i class="rs-dot"></i><small>${KLAB[k]}${more(k) && !s.res[k]?.loading ? ' · นับจากที่โหลดแล้ว' : ''}</small><b>${cnt(k)}</b><i class="rs-bar"><u style="width:${bw(k)}%"></u></i></button>`).join('')}</div>
+    <p class="rs-kcap">กดประเภทเพื่อดูเฉพาะประเภทนั้น · ความยาวแถบใช้สเกลลอการิทึม</p>
+    </div>
     <div id="rs-sel"></div>
     ${top.length ? `<h3 class="rs-h3">ตรงกับคำค้นมากที่สุด <em>${top.length}</em></h3><div class="rs-top">${top.map(r => `<button type="button" class="rs-trow" data-sel="${esc(r.key)}" style="${kcol(r.k)}"><span><strong>${esc(cut(r.title, 80))}</strong><small>${esc(r.meta.filter(Boolean)[0] || KLAB[r.k])}</small></span><i class="rc-pill"><i></i>${KLAB[r.k]}</i></button>`).join('')}</div>` : ''}
    </aside>
@@ -1272,14 +1276,17 @@ function renderPreview() {
  const r = selectedRow();
  if (!r) { box.innerHTML = ''; return; }
  const [kind, ...rest] = r.key.split('|'), gkey = rest.join('|');
- const info = [...r.meta.filter(Boolean), ...r.nums.map(([v, l]) => v + ' ' + l)];
- const mini = MINI.get(r.key);
+ const meta = r.meta.filter(Boolean);
+ const mini = MINI.get(r.key), ok = mini && !mini.error;
  box.innerHTML = `<h3 class="rs-h3">รายการที่เลือก</h3>
-  <div class="rv-card" style="${kcol(r.k)}"><span class="rc-ico">${icon(SEARCH_ICON[r.k])}</span><div><span class="rc-pill"><i></i>${KLAB[r.k]}</span><strong>${esc(cut(r.title, 90))}</strong></div></div>
-  ${info.length ? `<ul class="rv-info">${info.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+  <div class="rv-card" style="${kcol(r.k)}"><span class="rc-ico">${icon(SEARCH_ICON[r.k])}</span><div><small class="rv-kind">${KLAB[r.k]}</small><strong>${esc(cut(r.title, 120))}</strong></div></div>
+  ${r.nums.length ? `<dl class="rv-stats">${r.nums.map(([v, l]) => `<div><dt>${esc(l)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
+  ${meta.length ? `<ul class="rv-info">${meta.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+  <h4 class="rv-h4">เชื่อมโยงกับ${ok ? ` <em>${fmt(mini.total)}</em>` : ''}</h4>
   <div class="rv-graph">${!S.api ? '<p class="muted">ต้องใช้เซิร์ฟเวอร์ข้อมูลจึงจะแสดงเครือข่ายได้</p>' : !mini ? '<span class="spinner" style="display:inline-block"></span>' : mini.error ? `<p class="muted">${esc(mini.error)}</p>` : miniGraph(mini)}</div>
-  ${mini && !mini.error ? `<p class="rv-cap">เครือข่ายโดยย่อ · ${mini.total > mini.nodes.length ? `แสดง ${mini.nodes.length} จาก ${mini.total} จุดที่เชื่อมอยู่` : `เชื่อมอยู่ ${mini.total} จุด`}</p>` : ''}
-  <button type="button" class="rs-apply" data-open="${esc(r.key)}" data-label="${esc(r.title)}">${OPEN_LABEL[r.k]}</button>`;
+  ${ok && mini.nodes.length ? `<ul class="rv-links">${mini.nodes.map(nd => `<li><i style="background:${T(nd.type).hex}"></i><span>${esc(cut(noId(nd.label || ''), 70))}</span><small>${esc(T(nd.type).label)}</small></li>`).join('')}</ul>
+  ${mini.total > mini.nodes.length ? `<p class="rv-cap">แสดง ${mini.nodes.length} จาก ${fmt(mini.total)} รายการ · ดูทั้งหมดในหน้ารายละเอียด</p>` : ''}` : ''}
+  <button type="button" class="btn primary rv-open" data-open="${esc(r.key)}" data-label="${esc(r.title)}">${OPEN_LABEL[r.k]}${icon('i-chev')}</button>`;
  if (S.api && !mini) loadMini(r.key, kind, gkey);
 }
 async function loadMini(key, kind, gkey) {
@@ -1314,7 +1321,7 @@ $('#search-page').addEventListener('click', ev => {
 $('#search-page').addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.matches('.rc')) ev.target.querySelector('.rc-open')?.click(); });
 $('#search-page').addEventListener('change', ev => { if (ev.target.matches('[data-sort]')) { S.search.sort = ev.target.value; renderResults(); } });
 // filters only apply on the search button (submit); edits sit in s.draft so a re-render does not wipe them
-$('#search-page').addEventListener('submit', ev => { const f = ev.target.closest('#rs-form'); if (f) { ev.preventDefault(); applyFilter({...readFilterForm(f), province: matchProvince(readFilterForm(f).province)}); } });
+$('#search-page').addEventListener('submit', ev => { if (ev.target.id === 'rs-search') { ev.preventDefault(); const q = $('#rs-q').value; if (tidy(q)) routeQuery(q); return; } const f = ev.target.closest('#rs-form'); if (f) { ev.preventDefault(); applyFilter({...readFilterForm(f), province: matchProvince(readFilterForm(f).province)}); } });
 const draftEv = ev => {
  const f = ev.target.closest('#rs-form'); if (!f) return;
  if (ev.type === 'change' && ev.target.matches('input[name=amt],input[name=n]')) {
@@ -1633,7 +1640,7 @@ for (const root of [$('.rail'), $('#home')]) root.addEventListener('click', ev =
 });
 addEventListener('keydown', ev => {
  const typing = /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName);
- if (ev.key === '/' && !typing) { ev.preventDefault(); if (document.body.dataset.mode === 'home') $('#hero-q').focus(); else $('#nav-q').focus(); }
+ if (ev.key === '/' && !typing) { ev.preventDefault(); if (document.body.dataset.mode === 'home') $('#hero-q').focus(); else ($('#rs-q') && !$('#search-page').hidden ? $('#rs-q') : $('#nav-q')).focus(); }
  if (ev.key === 'Escape') {
   if (document.body.dataset.drawer) { setDrawer(false); $('#rail-open').focus(); return; }
   if (!$('#export-modal').hidden) { $('#export-modal').hidden = true; return; }

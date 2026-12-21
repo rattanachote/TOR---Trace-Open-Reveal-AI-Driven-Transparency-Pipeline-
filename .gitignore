@@ -8,6 +8,8 @@ DBD_SNAPSHOTS.md
 # Local copies of the data (far too large for GitHub)
 output/
 Data.go.th/
+TOR_Progress_Report_signed.pdf/
+TOR_Progress_Report.md/
 
 # Databases and dumps (the procurement database lives outside this folder and is far too large for GitHub)
 *.sqlite3
