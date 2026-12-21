@@ -89,6 +89,73 @@ def provinces(h, q):
  with adb() as a:
   return h.send_json({'items': [r[0] for r in a.execute("SELECT DISTINCT province FROM province_year WHERE province<>'ไม่ระบุ' ORDER BY province")]})
 
+_PROJECT_TOTAL = {}
+
+def _project_total():
+ """COUNT(*) over 24.8M projects takes ~12 s, so it runs once in the background; None until it is done."""
+ if 'n' not in _PROJECT_TOTAL and 'busy' not in _PROJECT_TOTAL:
+  _PROJECT_TOTAL['busy'] = True
+  def work():
+   try:
+    with db() as c: _PROJECT_TOTAL['n'] = c.execute('SELECT COUNT(*) FROM projects').fetchone()[0]
+   finally: _PROJECT_TOTAL.pop('busy', None)
+  import threading; threading.Thread(target=work, daemon=True).start()
+ return _PROJECT_TOTAL.get('n')
+
+@get('/api/search-counts', 'data.view', db=True, search=True)
+def search_counts(h, q, c):
+ """Real totals for the search page. null = too expensive to count for this query (the page then shows the loaded rows with a +)."""
+ term=q('q').strip(); adv=_adv(q); out={'projects':None,'companies':None,'people':None,'agencies':None}
+ if q('only')=='projects':  # slow part, asked separately so the other totals appear at once
+  return h.send_json({'projects': None if adv['on'] else (_project_total() if not term and not q('year') else _count_contracts(c, term, q('year')))})
+ if adv['on']:
+  from api.analytics_api import adb
+  with adb() as a:
+   ag, args = ['1=1'], []
+   if term: ag.append('agency LIKE ?'); args.append('%'+term+'%')
+   hv, hargs = _adv_having(adv, 'SUM(n)', 'SUM(amount)')
+   if adv['province']: src, ag, args = 'agency_province', ag+['province=?'], args+[adv['province']]
+   else: src = 'agency_year'
+   out['agencies'] = a.execute(f"SELECT COUNT(*) FROM (SELECT agency FROM {src} WHERE "+' AND '.join(ag)+" GROUP BY agency"+(' HAVING '+' AND '.join(hv) if hv else '')+")", args+hargs).fetchone()[0]
+   if adv['province']:
+    conds, args = ['w.province=?', 'LENGTH(w.winner)=13'], [adv['province']]
+    if term: conds.append('(s.name LIKE ? OR w.winner LIKE ?)'); args += ['%'+term+'%', '%'+term+'%']
+    hv, hargs = _adv_having(adv, 'SUM(w.n)', 'SUM(w.amount)')
+    out['companies'] = a.execute("SELECT COUNT(*) FROM (SELECT w.winner FROM province_winner w LEFT JOIN company_stats s ON s.winner=w.winner WHERE "+' AND '.join(conds)+" GROUP BY w.winner"+(' HAVING '+' AND '.join(hv) if hv else '')+")", args+hargs).fetchone()[0]
+   else:
+    conds, args = ['LENGTH(winner)=13'], []
+    if term: conds.append('(name LIKE ? OR winner LIKE ?)'); args += ['%'+term+'%', '%'+term+'%']
+    hv, hargs = _adv_having(adv, 'n', 'amount')
+    out['companies'] = a.execute("SELECT COUNT(*) FROM company_stats WHERE "+' AND '.join(conds+hv), args+hargs).fetchone()[0]
+  return h.send_json(out)
+ cond,found=like_any('name_key','%'+compact(term)+'%'); conds=['('+cond+' OR cid LIKE ?)']; args=[*found,'%'+term+'%']
+ if q('with_contracts')=='1': conds.append('EXISTS(SELECT 1 FROM contracts t WHERE t.cid=companies.cid)')
+ out['companies']=c.execute('SELECT COUNT(*) FROM companies WHERE '+' AND '.join(conds),args).fetchone()[0]
+ cond,found=like_any('name',like(term))
+ out['agencies']=c.execute('SELECT COUNT(*) FROM agency_catalog WHERE '+cond,found).fetchone()[0]
+ cond,found=like_any('r.name',like(term))
+ out['people']=c.execute('SELECT COUNT(*) FROM registry_roles r JOIN companies c ON c.cid=r.cid AND c.latest_obs=r.obs WHERE '+cond,found).fetchone()[0]
+ if not term and not q('year'): out['projects']=_project_total()
+ return h.send_json(out)
+
+def _count_contracts(c, term, year, seconds=4):
+ """Matching contract rows, or None when counting takes longer than `seconds` (title scans over 24.8M rows)."""
+ conds, args = [], []
+ if year: conds.append('t.year=?'); args.append(int(year))
+ if term.isdigit() and len(term)==13: conds.append('t.cid=?'); args.append(term)
+ elif term.isdigit(): conds.extend(['t.pid>=?','t.pid<?']); args.extend([term, term+'\uffff'])
+ elif term:
+  cond,found=like_any('name_key','%'+compact(term)+'%'); cands=[r[0] for r in c.execute('SELECT cid FROM companies WHERE '+cond+' LIMIT 101',found)]
+  if cands and len(cands)<=100: conds.append('t.cid IN ('+','.join('?' for _ in cands)+')'); args.extend(cands)
+  else:
+   parts=[like_any(col,pat) for col,pat in (('t.title',like(term)),('t.agency',like(term)),('t.winner_key','%'+compact(term)+'%'))]
+   conds.append('('+' OR '.join(p[0] for p in parts)+')'); args.extend(a for p in parts for a in p[1])
+ end = time.time()+seconds
+ c.set_progress_handler(lambda: 1 if time.time()>end else 0, 100000)
+ try: return c.execute('SELECT COUNT(*) FROM contracts t'+(' WHERE '+' AND '.join(conds) if conds else ''), args).fetchone()[0]
+ except sqlite3.OperationalError: return None
+ finally: c.set_progress_handler(None, 0)
+
 @get('/api/agencies', 'data.view', db=True, search=True)
 def agencies(h, q, c):
  size=max(1,min(50,int(q('limit','30'))));cursor=q('cursor');term=q('q').strip();min_rows=max(0,min(100000000,int(q('min_rows','0'))))
