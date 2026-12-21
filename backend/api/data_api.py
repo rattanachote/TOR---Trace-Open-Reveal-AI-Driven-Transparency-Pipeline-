@@ -4,7 +4,7 @@ from collections import Counter
 from api.routes import get
 from config import ANALYTICS, DATA, SOURCES
 from services import accounts, identity
-from services.procurement import db, bid_rows_of_cid
+from services.procurement import db, bid_rows_of_cid, unpack
 from services.graphs import entity_graph
 from services.procurement import project_graph
 from services.textnorm import compact, like, like_any
@@ -255,6 +255,26 @@ def companies(h, q, c):
  for r in page:
   d=dict(r);d['contract_rows']=c.execute('SELECT COUNT(*) FROM contracts WHERE cid=?',(r['cid'],)).fetchone()[0];items.append(d)
  return h.send_json({'items':items,'next':page[-1]['cid'] if len(rows)>limit else None})
+
+@get('/api/company-profile', 'data.view', db=True, search=True)
+def company_profile(h, q, c):
+ """Registry facts for one company: type, status, province, registered date, capital, business, plus its main buyer. Missing fields stay None."""
+ cid = q('cid').strip()
+ row = c.execute('SELECT o.company FROM companies s JOIN registry_observations o ON o.id=s.latest_obs WHERE s.cid=?', (cid,)).fetchone() if re.fullmatch(r'\d{13}', cid) else None
+ if not row: return h.send_json({'found': False})
+ d = unpack(row[0]); d = d.get('company', d)
+ sub = lambda k, f: (d.get(k) or {}).get(f)
+ out = {'found': True, 'type': sub('jpType', 'jpTypeDesc'), 'status': sub('jpStatus', 'jpStatDesc'), 'province': sub('locationProvince', 'pvDesc'),
+        'registered': d.get('regDate'), 'closed': d.get('closeDate'), 'capital': d.get('capAmt'), 'paid': d.get('paidAmt'),
+        'business': sub('businessType', 'businessTypeDesc'), 'fiscal_year': d.get('fiscalYear'), 'top_agency': None}
+ if ANALYTICS.exists():
+  with sqlite3.connect(ANALYTICS.as_uri()+'?mode=ro', uri=True) as a:
+   rows = a.execute('SELECT agency,amount FROM agency_winner WHERE winner=? ORDER BY amount DESC', (cid,)).fetchall()
+   tot = sum(r[1] or 0 for r in rows)
+   st = a.execute('SELECT n,amount FROM company_stats WHERE winner=?', (cid,)).fetchone()
+   if st: out['contracts'], out['amount'] = st[0], st[1]
+   if rows and tot > 0: out['top_agency'] = {'name': rows[0][0], 'share': rows[0][1] / tot, 'count': len(rows)}
+ return h.send_json(out)
 
 @get('/api/people', 'data.view', db=True, search=True)
 def people(h, q, c):

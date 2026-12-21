@@ -1061,9 +1061,13 @@ async function loadProvinces() {
  try { PROVINCES = (await api('/api/provinces')).items || []; } catch (e) { PROVINCES = []; }
  if (S.panel === 'results' && S.search?.started) renderResults();
 }
+function enterSearch() {
+ only('search-page'); document.body.dataset.mode = 'explore'; S.panel = 'results'; setNav();
+ const sp = $('#search-page'); sp.classList.remove('enter'); void sp.offsetWidth; sp.classList.add('enter'); setTimeout(() => sp.classList.remove('enter'), 900);
+}
 function goSearch(q = '') {
  loadProvinces();
- only('search-page'); document.body.dataset.mode = 'explore'; S.panel = 'results'; setNav();
+ enterSearch();
  if (!S.search) S.search = newSearch();
  renderResults();
  if (q || !S.search.started) runSearch(q); else setTimeout(() => $('#rs-q')?.focus(), 30);
@@ -1120,14 +1124,19 @@ function resultBlock(k, st, limit) {
 /* one result row → what the page needs to draw it */
 function rcInfo(k, it) {
  const r = rcInfoRaw(k, it);
- return {...r, title: noId(r.title), meta: r.meta.map(noId), nums: r.nums.map(([v, l]) => [noId(v), l])};
+ return {...r, title: noId(r.title), meta: r.meta.map(noId), nums: r.nums.map(([v, l]) => [noId(v), l]), fields: (r.fields || []).map(([l, v, ic, wide]) => [l, noId(String(v ?? '')), ic, wide])};
 }
 function rcInfoRaw(k, it) {
- if (k === 'projects') return {key: 'project|' + it.pid, title: it.title, meta: [it.year ? 'ปี ' + it.year : '', it.pid, it.agency, it.cid ? 'ผู้ชนะ ' + it.cid : ''], nums: [], rows: 0};
- if (k === 'companies') return {key: 'company|' + it.cid, title: it.name, meta: ['เลขทะเบียน ' + it.cid], nums: [[fmt(it.contract_rows), 'ระเบียนสัญญา'], it.amount != null ? [fmt(Math.round(it.amount)) + ' บาท', 'มูลค่าสัญญารวม'] : null].filter(Boolean), rows: +it.contract_rows || 0};
- if (k === 'people') return {key: 'person|' + it.entity_key, title: tidy(it.name), meta: [it.cid ? 'ในทะเบียนของ ' + it.cid : '', it.entity_key?.startsWith('mention:') ? 'ไม่มีตัวระบุ — แสดงเฉพาะทะเบียนนี้' : ''],
-  nums: [it.amount ? [fmt(it.amount), 'จำนวนตามทะเบียน'] : null, it.raw_role ? [it.raw_role, 'รหัสบทบาท'] : null].filter(Boolean), rows: +it.amount || 0};
- return {key: 'agency|' + it.name, title: it.name, meta: [it.units?.length ? 'ชื่อนี้ใช้ร่วมกัน ' + it.units.length + ' หน่วยงานแม่' : ''], nums: [[fmt(it.source_rows), 'ระเบียนต้นทาง'], it.amount != null ? [fmt(Math.round(it.amount)) + ' บาท', 'มูลค่าสัญญารวม'] : null].filter(Boolean), rows: +it.source_rows || 0};
+ if (k === 'projects') return {key: 'project|' + it.pid, title: it.title, meta: [it.year ? 'ปี ' + it.year : '', it.pid, it.agency, it.cid ? 'ผู้ชนะ ' + it.cid : ''], nums: [], rows: 0,
+  fields: [['ปีโครงการ', it.year, 'i-doc'], ['รหัสโครงการ', it.pid, 'i-project'], ['หน่วยงาน', it.agency, 'i-agency', 1], ['ผู้ชนะ (เลขทะเบียน)', it.cid, 'i-company']]};
+ if (k === 'companies') return {key: 'company|' + it.cid, title: it.name, meta: ['เลขทะเบียน ' + it.cid], nums: [[fmt(it.contract_rows), 'ระเบียนสัญญา'], it.amount != null ? [fmt(Math.round(it.amount)) + ' บาท', 'มูลค่าสัญญารวม'] : null].filter(Boolean), rows: +it.contract_rows || 0,
+  fields: [['เลขทะเบียน', it.cid, 'i-company'], ['ระเบียนสัญญา', fmt(it.contract_rows), 'i-doc'], ['มูลค่าสัญญารวม', it.amount != null ? fmt(Math.round(it.amount)) + ' บาท' : '', 'i-chart']]};
+ if (k === 'people') return {key: 'person|' + it.entity_key, title: tidy(it.name), meta: [it.cid ? 'ปรากฏในทะเบียนของบริษัทเลข ' + it.cid : '', it.entity_key?.startsWith('mention:') ? 'ทะเบียนไม่มีเลขประจำตัว จึงยืนยันไม่ได้ว่าเป็นคนเดียวกับชื่อเดียวกันที่อื่น' : ''],
+  nums: [], rows: +it.amount || 0,
+  fields: [['ปรากฏในทะเบียนของบริษัทเลข', it.cid, 'i-company', 1]],
+  note: it.entity_key?.startsWith('mention:') ? 'ทะเบียนไม่มีเลขประจำตัว จึงยืนยันไม่ได้ว่าเป็นคนเดียวกับชื่อเดียวกันที่อื่น' : ''}; // amount (investAmt, unit unknown) and role code (KC, no legend) are not shown: users cannot read them
+ return {key: 'agency|' + it.name, title: it.name, meta: [it.units?.length ? 'ชื่อนี้ใช้ร่วมกัน ' + it.units.length + ' หน่วยงานแม่' : ''], nums: [[fmt(it.source_rows), 'ระเบียนต้นทาง'], it.amount != null ? [fmt(Math.round(it.amount)) + ' บาท', 'มูลค่าสัญญารวม'] : null].filter(Boolean), rows: +it.source_rows || 0,
+  fields: [['ระเบียนต้นทาง', fmt(it.source_rows), 'i-doc'], ['มูลค่าสัญญารวม', it.amount != null ? fmt(Math.round(it.amount)) + ' บาท' : '', 'i-chart'], ['ชื่อนี้ใช้ร่วมกัน', it.units?.length ? it.units.length + ' หน่วยงานแม่' : '', 'i-agency']]};
 }
 const hit = (title, q) => !!q && tidy(title).toLowerCase().includes(q.toLowerCase());
 function sortedItems(k, st, s) {
@@ -1160,7 +1169,7 @@ function resultsBody(s) {
   const st = s.res[k], rows = all ? lists[k].slice(0, 5) : lists[k];
   if (all && !rows.length && !st.loading && !st.error) continue;
   const known = s.counts?.[k] != null, n = st.loading ? '…' : fmt(known ? s.counts[k] : st.items.length);
-  html += `<section class="rs-grp${s.closed.has(k) ? ' closed' : ''}" data-grp="${k}"><button type="button" class="rs-gh" data-fold="${k}" style="${kcol(k)}" aria-expanded="${!s.closed.has(k)}"><i class="rs-dot"></i><span>${KLAB[k]}</span><b>${n}</b>${icon('i-chev')}</button><div class="rs-gb">`;
+  html += `<section class="rs-grp${s.closed.has(k) ? ' closed' : ''}" data-grp="${k}"><button type="button" class="rs-gh" data-fold="${k}" style="${kcol(k)}" aria-expanded="${!s.closed.has(k)}"><span class="rs-gi">${icon(SEARCH_ICON[k])}</span><span>${KLAB[k]}</span><b>${n}</b>${icon('i-chev')}</button><div class="rs-gb">`;
   html += rows.map(r => resultCard(r, s, bestRow && r.key === bestRow.key)).join('');
   if (st.loading) html += '<div class="empty"><span class="spinner" style="display:inline-block"></span></div>';
   if (st.error) html += `<div class="err">${esc(LIST_TITLE[k])}: ${esc(st.error)}</div>`;
@@ -1256,7 +1265,7 @@ function renderResults() {
     <div class="rs-sum" ${s.q ? 'hidden' : ''}>
     <h1>สรุปผลการค้นหา</h1>
     <p class="rs-sub">${s.q ? `คำค้น “${esc(cut(s.q, 60))}”` : 'จำนวนระเบียนทั้งหมดในฐานข้อมูล'}</p>
-    <div class="rs-kpis">${SEARCH_ORDER.map(k => `<button type="button" class="rs-kpi" data-types="${k}" style="${kcol(k)}" ${s.res[k]?.skipped ? 'disabled' : ''}><i class="rs-dot"></i><small>${KLAB[k]}${more(k) && !s.res[k]?.loading ? ' · นับจากที่โหลดแล้ว' : ''}</small><b>${cnt(k)}</b><i class="rs-bar"><u style="width:${bw(k)}%"></u></i></button>`).join('')}</div>
+    <div class="rs-kpis">${SEARCH_ORDER.map(k => `<button type="button" class="rs-kpi" data-types="${k}" style="${kcol(k)}" ${s.res[k]?.skipped ? 'disabled' : ''}><span class="rs-gi">${icon(SEARCH_ICON[k])}</span><small>${KLAB[k]}${more(k) && !s.res[k]?.loading ? ' · นับจากที่โหลดแล้ว' : ''}</small><b>${cnt(k)}</b><i class="rs-bar"><u style="width:${bw(k)}%"></u></i></button>`).join('')}</div>
     <p class="rs-kcap">กดประเภทเพื่อดูเฉพาะประเภทนั้น · ความยาวแถบใช้สเกลลอการิทึม</p>
     </div>
     <div id="rs-sel"></div>
@@ -1276,18 +1285,34 @@ function renderPreview() {
  const r = selectedRow();
  if (!r) { box.innerHTML = ''; return; }
  const [kind, ...rest] = r.key.split('|'), gkey = rest.join('|');
- const meta = r.meta.filter(Boolean);
  const mini = MINI.get(r.key), ok = mini && !mini.error;
- box.innerHTML = `<h3 class="rs-h3">รายการที่เลือก</h3>
-  <div class="rv-card" style="${kcol(r.k)}"><span class="rc-ico">${icon(SEARCH_ICON[r.k])}</span><div><small class="rv-kind">${KLAB[r.k]}</small><strong>${esc(cut(r.title, 120))}</strong></div></div>
-  ${r.nums.length ? `<dl class="rv-stats">${r.nums.map(([v, l]) => `<div><dt>${esc(l)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
-  ${meta.length ? `<ul class="rv-info">${meta.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+ const tags = [`<span class="rv-tag type"><i></i>${KLAB[r.k]}</span>`];
+ if (r.k === 'companies') tags.push(`<span class="rv-tag">${+r.it.contract_rows > 0 ? 'มีระเบียนสัญญา' : 'ไม่มีระเบียนสัญญา'}</span>`);
+ let col = 0; // a field alone on its row spans the full width
+ const pf = r.k === 'companies' ? PROFILE.get(r.it.cid) : null, be = y => { const n = +String(y || '').slice(0, 4); return n ? String(n < 2400 ? n + 543 : n) : ''; };
+ const extra = pf?.found ? [['ประเภทนิติบุคคล', pf.type, 'i-company'], ['สถานะ', pf.status, 'i-doc'], ['จังหวัด', pf.province, 'i-agency'], ['จดทะเบียนปี พ.ศ.', be(pf.registered), 'i-doc'],
+  ['ทุนจดทะเบียน', pf.capital != null ? fmt(pf.capital) + ' บาท' : '', 'i-chart'], ['ประเภทธุรกิจ', pf.business, 'i-project'],
+  ['หน่วยงานหลัก', pf.top_agency ? `${pf.top_agency.name} · ${Math.round(pf.top_agency.share * 100)}% ของมูลค่า` : '', 'i-agency', 1]] : [];
+ const fields = r.fields.map(f => f[0] === 'มูลค่าสัญญารวม' && !f[1] && pf?.amount != null ? [f[0], fmt(Math.round(pf.amount)) + ' บาท', f[2]] : f).concat(extra);
+ const fld = fields.map(([l, v, ic, wide], i, all) => { if (wide) col = 0; else { col ^= 1; if (col && i === all.length - 1) wide = 1; } return `<div class="${wide ? 'wide' : ''}"><dt>${ic ? icon(ic) : ''}${esc(l)}</dt><dd${v ? '' : ' class="none"'}>${v ? esc(v) : 'ไม่ระบุ'}</dd></div>`; }).join('');
+ box.innerHTML = `<div class="rv-top"><button type="button" class="rv-x" data-unsel aria-label="ปิดรายละเอียด">${icon('i-x')}</button></div>
+  <h2 class="rv-title">${esc(cut(r.title, 160))}</h2>
+  <div class="rv-tags" style="${kcol(r.k)}">${tags.join('')}</div>
+  ${r.note ? `<p class="rv-note-t">${esc(r.note)}</p>` : ''}
+  <dl class="rv-fields">${fld}</dl>
   <h4 class="rv-h4">เชื่อมโยงกับ${ok ? ` <em>${fmt(mini.total)}</em>` : ''}</h4>
   <div class="rv-graph">${!S.api ? '<p class="muted">ต้องใช้เซิร์ฟเวอร์ข้อมูลจึงจะแสดงเครือข่ายได้</p>' : !mini ? '<span class="spinner" style="display:inline-block"></span>' : mini.error ? `<p class="muted">${esc(mini.error)}</p>` : miniGraph(mini)}</div>
   ${ok && mini.nodes.length ? `<ul class="rv-links">${mini.nodes.map(nd => `<li><i style="background:${T(nd.type).hex}"></i><span>${esc(cut(noId(nd.label || ''), 70))}</span><small>${esc(T(nd.type).label)}</small></li>`).join('')}</ul>
   ${mini.total > mini.nodes.length ? `<p class="rv-cap">แสดง ${mini.nodes.length} จาก ${fmt(mini.total)} รายการ · ดูทั้งหมดในหน้ารายละเอียด</p>` : ''}` : ''}
-  <button type="button" class="btn primary rv-open" data-open="${esc(r.key)}" data-label="${esc(r.title)}">${OPEN_LABEL[r.k]}${icon('i-chev')}</button>`;
+  <div class="rv-actions"><button type="button" class="btn primary rv-open" data-open="${esc(r.key)}" data-label="${esc(r.title)}">${OPEN_LABEL[r.k]}${icon('i-chev')}</button></div>`;
  if (S.api && !mini) loadMini(r.key, kind, gkey);
+ if (S.api && r.k === 'companies' && !PROFILE.has(r.it.cid)) loadProfile(r.it.cid);
+}
+const PROFILE = new Map();
+async function loadProfile(cid) {
+ PROFILE.set(cid, {found: false});
+ try { PROFILE.set(cid, await api('/api/company-profile', {cid}, 15000)); } catch (e) { /* sheet keeps the basic fields */ }
+ if (S.search?.sel === 'company|' + cid && S.panel === 'results') renderPreview();
 }
 async function loadMini(key, kind, gkey) {
  try {
@@ -1308,8 +1333,9 @@ function miniGraph(m) {
   <circle cx="${cx}" cy="${cy}" r="15" fill="var(--trust-navy)"><title>${esc(m.center?.label || '')}</title></circle></svg>`;
 }
 $('#search-page').addEventListener('click', ev => {
- const t = ev.target.closest('[data-open],[data-types],[data-more],[data-reset],[data-sel],[data-fold],[data-clear]'); if (!t) return;
+ const t = ev.target.closest('[data-open],[data-types],[data-more],[data-reset],[data-sel],[data-fold],[data-clear],[data-unsel]'); if (!t) return;
  const s = S.search;
+ if (t.hasAttribute('data-unsel')) { s.sel = null; $$('#search-page .rc.sel').forEach(c => c.classList.remove('sel')); renderPreview(); return; }
  if (t.dataset.open) { const [kind, ...rest] = t.dataset.open.split('|'); openGraph(kind, rest.join('|'), {label: t.dataset.label}); return; }
  if (t.dataset.types) { s.types = new Set(t.dataset.types === 'all' ? SEARCH_KINDS : [t.dataset.types]); renderResults(); return; }
  if (t.dataset.fold) { const g = t.closest('.rs-grp'), c = g.classList.toggle('closed'); c ? s.closed.add(t.dataset.fold) : s.closed.delete(t.dataset.fold); t.setAttribute('aria-expanded', !c); return; }
@@ -1382,7 +1408,7 @@ function goBrowse(kind) {
  if (SEARCH_KINDS.includes(kind)) {
   if (!S.search) S.search = newSearch();
   S.search.types = new Set([kind]);
-  only('search-page'); document.body.dataset.mode = 'explore'; S.panel = 'results'; setNav();
+  enterSearch();
   return runSearch('');
  }
  showWorkspace(); S.panel = 'browse';
